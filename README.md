@@ -48,10 +48,11 @@ git pull && docker compose up -d --build   # update to the latest version
 Requires Node.js 22.13 or newer.
 
 ```bash
-npm install && npm run build && npm start
+npm install     # once
+npm run dev     # API + UI with live reload → http://localhost:5173
 ```
 
-Data goes to `./data/ovra.db`. For the demo: `npm run demo`.
+For a production-style single process on :4600 use `npm start` instead of `npm run dev`. Data goes to `./data/ovra.db`. For the demo: `npm run demo`.
 </details>
 
 ## Connect your app

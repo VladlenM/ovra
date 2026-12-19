@@ -26,7 +26,10 @@ async function main() {
 
   const port = Number(process.env.PORT ?? 4600);
   await app.listen(port);
-  console.log(`\n  Ovra is running → http://localhost:${port}\n`);
+  const dev = process.argv.includes('--dev');
+  console.log(dev
+    ? `\n  Ovra is running → open http://localhost:5173  (API on :${port})\n`
+    : `\n  Ovra is running → http://localhost:${port}\n`);
 }
 
 main();
