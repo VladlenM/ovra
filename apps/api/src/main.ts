@@ -1,35 +1,27 @@
 import 'reflect-metadata';
-import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { AppController, IngestController } from './controllers';
-import { ensureFirstKey } from './store';
+import { join } from 'node:path';
+import { AppModule } from './app.module';
+import { config } from './config';
 
-@Module({ controllers: [IngestController, AppController] })
-class AppModule {}
-
-async function main() {
-  ensureFirstKey();
+async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
   app.useBodyParser('json', { limit: '20mb' });
   app.enableCors();
+  app.enableShutdownHooks();
 
-  // Serve the built web app from the same port, so one process is all you run.
-  const web = resolve(process.env.OVRA_WEB ?? join(__dirname, '../../web/dist'));
-  if (existsSync(web)) {
-    const express = app.getHttpAdapter().getInstance();
-    app.useStaticAssets(web);
-    express.get(/^(?!\/(api|v1)\b).*/, (_req: any, res: any) => res.sendFile(join(web, 'index.html')));
+  // In production the built web app is served from the same port, so one process is all you run.
+  if (existsSync(config.webDir)) {
+    app.useStaticAssets(config.webDir);
+    app.getHttpAdapter().getInstance().get(/^(?!\/(api|v1)\b).*/, (_req: any, res: any) => res.sendFile(join(config.webDir, 'index.html')));
   }
 
-  const port = Number(process.env.PORT ?? 4600);
-  await app.listen(port);
-  const dev = process.argv.includes('--dev');
-  console.log(dev
-    ? `\n  Ovra is running → open http://localhost:5173  (API on :${port})\n`
-    : `\n  Ovra is running → http://localhost:${port}\n`);
+  await app.listen(config.port);
+  console.log(config.dev
+    ? `\n  Ovra is running → open http://localhost:5173  (API on :${config.port})\n`
+    : `\n  Ovra is running → http://localhost:${config.port}\n`);
 }
 
-main();
+bootstrap();

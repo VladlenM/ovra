@@ -12,7 +12,7 @@ It does three things and tries to do them well:
 
 Everything runs in one container with a SQLite file. One command to start, no ClickHouse, no Postgres, no account.
 
-![Traces](docs/traces.png)
+![Dashboard](docs/dashboard.png)
 
 ## Quick start
 
@@ -24,7 +24,7 @@ cd ovra
 docker compose up -d
 ```
 
-Open http://localhost:4600. The first screen shows your API key and the code to connect an app. Your data lives in a Docker volume (`ovra-data`), so it survives restarts and upgrades.
+Open http://localhost:4600. The dashboard greets you with your API key and the code to connect an app; once traces arrive it switches to a 7-day overview. Your data lives in a Docker volume (`ovra-data`), so it survives restarts and upgrades.
 
 Want to see it with data first?
 
@@ -137,14 +137,47 @@ your app ──(AI SDK 7 + @ai-sdk/otel)──► OTLP/HTTP JSON ──► /v1/t
 
 AI SDK 7 emits spans that follow the OpenTelemetry GenAI conventions (`invoke_agent`, `chat`, `execute_tool`, with `gen_ai.input.messages`, `gen_ai.output.messages`, token usage and so on). Ovra stores the spans, builds one summary row per trace, and scores it when the root span arrives.
 
-Repository layout:
+## Architecture
+
+Ovra is a small monorepo with npm workspaces.
 
 ```
-apps/api           NestJS server: OTLP ingest, REST API, evaluators, SQLite (node:sqlite)
-apps/web           React + Vite UI
-packages/ai-sdk    register() and runExperiment()
-examples/agent     Demo support agent
+apps/
+  api/                  NestJS server (modular architecture)
+    src/
+      main.ts           bootstrap; serves the built web app in production
+      app.module.ts     wires the feature modules together
+      config.ts         settings from the environment
+      database/         DatabaseModule (global): node:sqlite + schema
+      common/           cross-cutting code: ApiKeyGuard, id helper
+      modules/
+        ingest/         POST /v1/traces: OTLP/JSON parser → spans
+        traces/         trace summaries, list and detail
+        evaluators/     checks registry, CRUD, ScoringService
+        datasets/       datasets and their rows
+        runs/           experiment runs (+ POST /v1/runs for the SDK)
+        api-keys/       keys for apps that send data
+        overview/       dashboard and sidebar numbers
+  web/                  React + Vite (feature-based, Bulletproof React style)
+    src/
+      app/              App (routes) and layout
+      features/
+        dashboard/      welcome, setup guide, 7-day stats
+        traces/         list, detail, GenAI span helpers
+        datasets/       list, editor, import, runs table
+        runs/           run detail
+        evaluators/     list and editor
+        settings/       API keys and connect guide
+      components/       shared UI (ui/, icons, StatCard, ConnectSteps)
+      lib/              api client, formatting
+      styles/           global CSS (light and dark)
+packages/
+  ai-sdk/               @ovra/ai-sdk: register() and runExperiment()
+examples/
+  agent/                demo support agent
 ```
+
+Each server module follows the usual NestJS pattern: a `*.controller.ts` for HTTP, a `*.service.ts` for logic, and a `*.module.ts` that declares what it needs and exports. Dependencies only point one way: `ingest → traces → evaluators`, `runs → traces + datasets`. In the web app, features never import from each other; shared pieces live in `components/` and `lib/`, and imports use the `@/` alias.
 
 ## What it is not
 
