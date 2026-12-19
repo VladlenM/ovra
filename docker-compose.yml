@@ -1,0 +1,18 @@
+services:
+  ovra:
+    build: .
+    image: ovra:latest
+    container_name: ovra
+    ports:
+      - "4600:4600"
+    volumes:
+      - ovra-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4600/api/overview').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  ovra-data:

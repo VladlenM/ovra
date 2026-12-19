@@ -9,7 +9,15 @@ import { generateText, tool, isStepCount } from 'ai';
 import { z } from 'zod';
 
 const url = process.env.OVRA_URL ?? 'http://localhost:4600';
-register({ url });
+
+// No key given? Running next to a local Ovra, so borrow the first key it has.
+let apiKey = process.env.OVRA_API_KEY;
+if (!apiKey) {
+  const keys = await fetch(`${url}/api/keys`).then((r) => r.json()).catch(() => []);
+  apiKey = keys[0]?.key;
+  if (!apiKey) throw new Error(`Could not reach Ovra at ${url}. Is it running?`);
+}
+register({ url, apiKey });
 
 /* ----------------------------- the model ----------------------------- */
 

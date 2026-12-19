@@ -10,31 +10,49 @@ It does three things and tries to do them well:
 - **Evaluators.** Deterministic checks (contains, pattern, JSON, length, response time, token budget, tool used, matches the expected answer) that score live traffic and experiment runs. No model calls, no extra cost.
 - **Datasets and runs.** Inputs with expected answers. Type them, paste a CSV, or send a real trace to a dataset in one click. Run your code against a dataset and compare runs.
 
-Everything runs in one Node process with a SQLite file. No Docker required, no ClickHouse, no account.
+Everything runs in one container with a SQLite file. One command to start, no ClickHouse, no Postgres, no account.
 
 ![Traces](docs/traces.png)
 
 ## Quick start
 
-Requires Node.js 22.13 or newer.
+You need [Docker](https://www.docker.com/products/docker-desktop/). That's all.
 
 ```bash
 git clone https://github.com/<you>/ovra.git
 cd ovra
-npm install
-npm run build
-npm start
+docker compose up -d
 ```
 
-Open http://localhost:4600. The first screen shows your API key and the code to connect an app.
+Open http://localhost:4600. The first screen shows your API key and the code to connect an app. Your data lives in a Docker volume (`ovra-data`), so it survives restarts and upgrades.
 
-Want to see it with data first? In a second terminal:
+Want to see it with data first?
 
 ```bash
-OVRA_API_KEY=<key from the welcome screen> npm run demo
+docker exec ovra npm run demo
 ```
 
-The demo is a small support agent with a tool. It uses a scripted mock model, so it needs no OpenAI key. Set `OPENAI_API_KEY` to run it against a real model.
+The demo is a small support agent with a tool. It uses a scripted mock model, so it needs no OpenAI key.
+
+Useful commands:
+
+```bash
+docker compose logs -f              # see what it's doing
+docker compose down                 # stop (data is kept)
+git pull && docker compose up -d --build   # update to the latest version
+```
+
+<details>
+<summary>Run without Docker</summary>
+
+Requires Node.js 22.13 or newer.
+
+```bash
+npm install && npm run build && npm start
+```
+
+Data goes to `./data/ovra.db`. For the demo: `npm run demo`.
+</details>
 
 ## Connect your app
 
@@ -95,15 +113,14 @@ Each evaluator can target one agent (`functionId`) or all of them, and can score
 
 ## Hosting
 
-Ovra is one Node process plus one SQLite file. Anything that can run Node 22 and keep a file between restarts will do.
+Ovra is one container (one Node process) plus one SQLite file. Anything that can run a Docker container and keep a volume between restarts will do.
 
-- **Your laptop.** `npm start`, done.
-- **Docker.** `docker build -t ovra . && docker run -p 4600:4600 -v ovra:/data ovra`
+- **Your laptop.** `docker compose up -d`, done.
 - **A small VPS** (Hetzner, DigitalOcean, Lightsail). Run it with `pm2` or systemd behind Caddy or Nginx for HTTPS.
 - **Render, Railway, Fly.io.** Deploy the Dockerfile and attach a persistent disk at `/data`.
 - **Google Cloud Run.** Works with the Dockerfile, but its filesystem is not persistent. Mount a volume (Cloud Storage FUSE or Filestore) at `/data`, keep it to one instance, or use a platform with a real disk.
 
-Settings: `PORT` (default 4600), `OVRA_DB` (default `./data/ovra.db`).
+Settings: `PORT` (default 4600), `OVRA_DB` (default `/data/ovra.db` in Docker). To use another port, change the left side of `ports` in `docker-compose.yml`, for example `"8080:4600"`.
 
 **Security note.** The web UI has no login. It is meant for your machine or a private network. If you expose it to the internet, put it behind something that asks for a password (an auth proxy, Cloudflare Access, Tailscale). The ingest endpoint always requires an API key.
 

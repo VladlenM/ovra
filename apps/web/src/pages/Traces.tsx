@@ -104,8 +104,8 @@ function Onboarding({ apiKey }: { apiKey: string }) {
         <div className="card card-pad"><ConnectSteps apiKey={apiKey} /></div>
         <div className="card card-pad">
           <div className="listening"><span className="pulse" /> Waiting for your first trace…</div>
-          <p className="muted" style={{ marginTop: 14 }}>No app handy? Run the demo agent from the Ovra folder. It needs no model key.</p>
-          <div className="code" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{`OVRA_API_KEY=${apiKey} \\\nnpm run demo`}</div>
+          <p className="muted" style={{ marginTop: 14 }}>No app handy? Run the demo agent. It needs no model key.</p>
+          <div className="code" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{`docker exec ovra npm run demo`}</div>
           <p className="faint" style={{ fontSize: 12.5, marginTop: 14 }}>This page updates on its own.</p>
         </div>
       </div>
