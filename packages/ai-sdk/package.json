@@ -1,0 +1,17 @@
+{
+  "name": "@ovra/ai-sdk",
+  "version": "0.1.0",
+  "description": "Send Vercel AI SDK 7 traces to Ovra and run dataset experiments.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "peerDependencies": { "ai": ">=7.0.0" },
+  "dependencies": {
+    "@ai-sdk/otel": "^1.0.206",
+    "@opentelemetry/exporter-trace-otlp-http": "*",
+    "@opentelemetry/sdk-node": "*"
+  },
+  "devDependencies": { "ai": "^7.1.15", "typescript": "^5.7.0", "@types/node": "^22.10.0" },
+  "license": "MIT"
+}
