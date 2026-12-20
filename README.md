@@ -131,7 +131,7 @@ Ovra is one container (one Node process) plus one SQLite file. Anything that can
 - **Render, Railway, Fly.io.** Deploy the Dockerfile and attach a persistent disk at `/data`.
 - **Google Cloud Run.** Works with the Dockerfile, but its filesystem is not persistent. Mount a volume (Cloud Storage FUSE or Filestore) at `/data`, keep it to one instance, or use a platform with a real disk.
 
-Settings: `PORT` (default 4600), `OVRA_DB` (default `/data/ovra.db` in Docker), `OVRA_API_KEY` (optional: use this exact key instead of a generated one, so your app and Ovra can share it through one `.env`). To use another port, change the left side of `ports` in `docker-compose.yml`, for example `"8080:4600"`.
+Settings: `PORT` (default 4600), `OVRA_DB` (default `/data/ovra.db` in Docker), `OVRA_API_KEY` (optional: use this exact key instead of a generated one, so your app and Ovra can share it through one `.env`). All settings are validated with zod when Ovra starts; a bad value stops it with a message naming the variable. To use another port, change the left side of `ports` in `docker-compose.yml`, for example `"8080:4600"`.
 
 **Security note.** The web UI has no login. It is meant for your machine or a private network. If you expose it to the internet, put it behind something that asks for a password (an auth proxy, Cloudflare Access, Tailscale). The ingest endpoint always requires an API key.
 
