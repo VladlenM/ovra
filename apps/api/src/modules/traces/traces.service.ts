@@ -11,18 +11,18 @@ export class TracesService implements OnModuleInit {
   constructor(private readonly db: DatabaseService, private readonly scoring: ScoringService) {}
 
   /** Summary fixes that need old rows recomputed. Bump when trace-summary.ts changes what it counts. */
-  private static readonly SUMMARY_VERSION = 3;
+  private static readonly SUMMARY_VERSION = 4;
 
   onModuleInit() {
     const { user_version } = this.db.one('PRAGMA user_version') as { user_version: number };
     if (user_version >= TracesService.SUMMARY_VERSION) return;
-    // v2: token totals include nested agents (an agent called from a tool).
+    // v2: token totals include nested agents (an agent called from a tool). v4: a failed tool call alone doesn't fail the trace.
     this.db.transaction(() => {
       for (const { trace_id } of this.db.all('SELECT trace_id FROM traces')) {
         const spans = this.spansOf(trace_id);
         if (!spans.length) continue;
         const s = summarize(trace_id, spans);
-        this.db.run('UPDATE traces SET input_tokens = ?, output_tokens = ? WHERE trace_id = ?', s.inputTokens, s.outputTokens, trace_id);
+        this.db.run('UPDATE traces SET input_tokens = ?, output_tokens = ?, status = ?, error = ? WHERE trace_id = ?', s.inputTokens, s.outputTokens, s.status, s.error, trace_id);
       }
     });
     this.db.run(`PRAGMA user_version = ${TracesService.SUMMARY_VERSION}`);
