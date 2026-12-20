@@ -11,7 +11,16 @@ export function TypeSelect({ types, value, onChange }: { types: FieldType[]; val
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? types.filter((t) => `${t.label} ${t.type} ${t.hint} ${t.zod}`.toLowerCase().includes(q)) : types;
+    if (!q) return types;
+    // Best match first: the name itself, then names that start with it, then anything that mentions it.
+    const rank = (t: FieldType) => {
+      const label = t.label.toLowerCase();
+      if (label === q || t.type === q) return 0;
+      if (label.startsWith(q) || t.type.startsWith(q)) return 1;
+      if (label.split(/[^a-z]+/).some((w) => w.startsWith(q))) return 2;
+      return `${label} ${t.type} ${t.hint} ${t.zod}`.toLowerCase().includes(q) ? 3 : -1;
+    };
+    return types.map((t) => [rank(t), t] as const).filter(([r]) => r >= 0).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
   }, [types, query]);
 
   useEffect(() => {

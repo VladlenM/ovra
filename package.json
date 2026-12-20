@@ -16,7 +16,8 @@
     "dev": "npm run -s check -w apps/api && concurrently -k -n api,web -c blue,magenta \"npm run -s watch -w apps/api\" \"npm run dev -w apps/web\"",
     "build": "npm run build -w packages/ai-sdk && npm run build -w apps/web && npm run build -w apps/api",
     "start": "npm run start -w apps/api",
-    "demo": "npm run build -w packages/ai-sdk && npm run start -w examples/agent"
+    "demo": "npm run build -w packages/ai-sdk && npm run start -w examples/agent",
+    "connect": "node scripts/connect.mjs"
   },
   "license": "MIT",
   "devDependencies": {

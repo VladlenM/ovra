@@ -5,6 +5,7 @@ import { RunHowToModal } from '../components/RunHowToModal';
 import { RunsTable } from '../components/RunsTable';
 import { SchemaTab } from '../components/schema/SchemaTab';
 import { ValueForm } from '../components/ValueForm';
+import { blankObject } from '../lib/schema';
 import type { FieldType, SchemaField } from '../types';
 import { api, useData } from '@/lib/api-client';
 import { Icon } from '@/components/icons';
@@ -26,8 +27,8 @@ export function DatasetDetailPage() {
   const outSchema: SchemaField[] = d.outputSchema;
 
   const addRow = async () => {
-    const input = inSchema.length ? JSON.stringify(blank(inSchema)) : 'New question';
-    const expected = outSchema.length ? JSON.stringify(blank(outSchema)) : '';
+    const input = inSchema.length ? JSON.stringify(blankObject(inSchema)) : 'New question';
+    const expected = outSchema.length ? JSON.stringify(blankObject(outSchema)) : '';
     await api(`/datasets/${id}/items`, { body: { items: [{ input, expected }] } });
     ds.reload();
   };
@@ -52,7 +53,7 @@ export function DatasetDetailPage() {
       <div className="row" style={{ marginBottom: 12 }}>
         <Segmented value={tab} onChange={setTab} options={[
           ['items', `Items · ${d.items.length}`],
-          ['schema', inSchema.length || outSchema.length ? `Schema · ${inSchema.length + outSchema.length} fields` : 'Schema'],
+          ['schema', inSchema.length || outSchema.length ? 'Schema · set' : 'Schema'],
           ['runs', `Runs · ${runs.data?.length ?? 0}`],
         ]} />
         {tab === 'items' && d.invalidItems > 0 && <span className="badge red">{d.invalidItems} {d.invalidItems === 1 ? 'row does' : 'rows do'} not match the schema</span>}
@@ -112,15 +113,3 @@ export function DatasetDetailPage() {
 }
 
 
-/** A starting value for a new row: sensible empty values per type. */
-function blank(fields: SchemaField[]) {
-  const v: Record<string, unknown> = {};
-  for (const f of fields) {
-    if (f.optional) continue;
-    if (f.type === 'boolean') v[f.name] = false;
-    else if (f.type === 'enum') v[f.name] = f.options?.[0] ?? '';
-    else if (f.type.endsWith('[]')) v[f.name] = [];
-    else if (f.type === 'string') v[f.name] = '';
-  }
-  return v;
-}

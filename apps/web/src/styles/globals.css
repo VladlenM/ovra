@@ -329,3 +329,16 @@ tr.invalid td { background: color-mix(in srgb, var(--red-soft) 35%, transparent)
 .field-head { font-size: 11.5px; font-weight: 600; color: var(--text-3); margin-bottom: -4px; }
 .field-head span:nth-child(3) { text-align: center; }
 .field-opt { display: flex; justify-content: center; }
+
+/* nested schema */
+.field { display: grid; gap: 8px; }
+.field-children { margin-left: 14px; padding-left: 14px; border-left: 2px solid var(--line); display: grid; gap: 8px; }
+.fields.nested { gap: 8px; }
+.item-row { display: grid; grid-template-columns: auto minmax(190px, 1fr); gap: 10px; align-items: center; max-width: 420px; }
+.item-label { font-size: 12.5px; color: var(--text-2); font-weight: 550; }
+.add-nested { justify-self: start; color: var(--accent); }
+.vf-row.block { grid-template-columns: 1fr; }
+.vf-nested { display: grid; gap: 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); }
+.vf-item { display: grid; gap: 6px; }
+.vf-item + .vf-item { padding-top: 6px; border-top: 1px dashed var(--line); }
+.vf-item-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-3); font-weight: 600; }

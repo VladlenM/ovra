@@ -3,6 +3,7 @@ import { Code, toast } from '@/components/ui';
 import { api, useData } from '@/lib/api-client';
 import type { FieldType, SchemaField } from '../../types';
 import { FieldsEditor } from './FieldsEditor';
+import { named } from '../../lib/schema';
 
 type Side = 'inputSchema' | 'outputSchema';
 
@@ -36,7 +37,7 @@ export function SchemaTab({ datasetId, input, output, onSaved }: { datasetId: st
             <div style={{ fontWeight: 650 }}>{side === 'inputSchema' ? 'Input' : 'Expected output'}</div>
             <p className="muted" style={{ margin: '4px 0 14px', fontSize: 13 }}>
               {side === 'inputSchema'
-                ? 'What each row sends to your app. Leave empty for plain text.'
+                ? 'What each row sends to your app. Start with keys; pick Object or List to nest. Leave empty for plain text.'
                 : 'What a good answer looks like. Use the same schema with generateObject.'}
             </p>
             <FieldsEditor types={fieldTypes} fields={draft[side]} onChange={(f) => setDraft({ ...draft, [side]: f })} />
@@ -59,7 +60,7 @@ function ZodPreview({ fields }: { fields: SchemaField[] }) {
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
-      const ready = fields.filter((f) => f.name);
+      const ready = named(fields);
       api<{ code: string }>('/schema-preview', { body: { fields: ready } })
         .then((r) => (setCode(r.code), setProblem(null)))
         .catch((e) => setProblem(e.message.replace(/^Schema, /, '')));

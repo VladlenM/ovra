@@ -8,22 +8,22 @@ export function ConnectSteps({ apiKey }: { apiKey: string }) {
     <div className="steps">
       <div className="step">
         <div>
-          <h4>Install</h4>
-          <p>One small package next to the AI SDK 7 you already use. Until it is on npm, install it from your Ovra folder.</p>
-          <Code>{`npm install /path/to/ovra/packages/ai-sdk`}</Code>
+          <h4>Connect your app with one command</h4>
+          <p>In a second terminal, inside the Ovra folder, point to your app’s folder (the one with its <span className="mono">package.json</span>; you can drag the folder into the terminal). It installs the small <span className="mono">@ovra/ai-sdk</span> package and writes the two lines below into your app’s <span className="mono">.env</span>.</p>
+          <Code>{`npm run connect -- /path/to/your-app`}</Code>
         </div>
       </div>
       <div className="step">
         <div>
-          <h4>Add your key to .env</h4>
-          <p>Keep the key out of your code. Copy puts the real key on your clipboard; on screen it stays hidden. Node 22 loads it with <span className="mono">node --env-file=.env</span>; Next.js and Vite read <span className="mono">.env</span> on their own.</p>
+          <h4>Or add the key to .env yourself</h4>
+          <p>This is what the command writes. Copy puts the real key on your clipboard; on screen it stays hidden. Node loads <span className="mono">.env</span> with <span className="mono">node --env-file=.env</span>; Next.js and Vite read it on their own.</p>
           <EnvBlock lines={[{ name: 'OVRA_URL', value: origin() }, { name: 'OVRA_API_KEY', value: apiKey, secret: true }]} />
         </div>
       </div>
       <div className="step">
         <div>
           <h4>Register once at startup</h4>
-          <p>Put this before your first AI call. It reads <span className="mono">OVRA_URL</span> and <span className="mono">OVRA_API_KEY</span> from the environment, and every <span className="mono">generateText</span>, <span className="mono">streamText</span>, agent and tool call is traced.</p>
+          <p>Put this at the top of the file that starts your app, before your first AI call. In Next.js, call it from <span className="mono">instrumentation.ts</span> (see the README). It reads <span className="mono">OVRA_URL</span> and <span className="mono">OVRA_API_KEY</span> from the environment, and every <span className="mono">generateText</span>, <span className="mono">streamText</span>, agent and tool call is traced.</p>
           <Code>{`import { register } from '@ovra/ai-sdk';
 
 register(); // uses process.env.OVRA_URL and process.env.OVRA_API_KEY`}</Code>

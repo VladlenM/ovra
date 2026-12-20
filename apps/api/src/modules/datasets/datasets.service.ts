@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { newId } from '../../common/utils/id';
 import { DatabaseService } from '../../database/database.service';
-import { assertValidFields, toZodCode, validateValue } from './schema/dataset-schema';
+import { assertValidFields, normalize, toZodCode, validateValue } from './schema/dataset-schema';
 import { FIELD_TYPES, SchemaField } from './schema/field-types';
 
 export type ItemInput = { input: string; expected?: string; notes?: string };
@@ -70,7 +70,7 @@ export class DatasetsService {
 
   /** The field types the schema editor offers, with their zod code. */
   fieldTypes() {
-    return FIELD_TYPES.map((t) => ({ type: t.type, label: t.label, hint: t.hint, input: t.input, zod: t.code({ name: 'x', type: t.type, options: ['a', 'b'] }) }));
+    return FIELD_TYPES.map((t) => ({ type: t.type, label: t.label, hint: t.hint, input: t.input, zod: t.code({ type: t.type, options: ['a', 'b'] }) }));
   }
 
   /** Preview the zod code for a field list without saving it. */
@@ -80,7 +80,7 @@ export class DatasetsService {
 
   schemas(datasetId: string): { input: SchemaField[]; output: SchemaField[] } {
     const r = this.db.one('SELECT input_schema, output_schema FROM datasets WHERE id = ?', datasetId);
-    return { input: JSON.parse(r?.input_schema ?? '[]'), output: JSON.parse(r?.output_schema ?? '[]') };
+    return { input: normalize(JSON.parse(r?.input_schema ?? '[]')), output: normalize(JSON.parse(r?.output_schema ?? '[]')) };
   }
 
   remove(id: string) {
