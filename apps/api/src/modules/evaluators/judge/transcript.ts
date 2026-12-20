@@ -42,9 +42,9 @@ function render(messages: Msg[]): string[] {
   return out;
 }
 
-export type TranscriptInput = { spans: Span[]; expected?: string | null; fallbackOutput?: string | null };
+export type TranscriptInput = { spans: Span[]; expected?: string | null; fallbackOutput?: string | null; fallbackInput?: string | null };
 
-export function buildTranscript({ spans, expected, fallbackOutput }: TranscriptInput): string {
+export function buildTranscript({ spans, expected, fallbackOutput, fallbackInput }: TranscriptInput): string {
   const ids = new Set(spans.map((s) => s.span_id));
   const roots = spans.filter((s) => !s.parent_id || !ids.has(s.parent_id)).sort((a, b) => a.start_ms - b.start_ms);
   const root = roots.find((s) => s.operation === 'invoke_agent') ?? roots[0];
@@ -55,6 +55,7 @@ export function buildTranscript({ spans, expected, fallbackOutput }: TranscriptI
   const input = render((parse(a['gen_ai.input.messages']) as Msg[]) ?? []);
   const output = render((parse(a['gen_ai.output.messages']) as Msg[]) ?? []);
   if (!output.length && fallbackOutput) output.push(`[assistant] ${shorten(fallbackOutput)}`);
+  if (!input.length && fallbackInput) input.push(`[user] ${shorten(fallbackInput)}`);
 
   const sections = (sys: string, inp: string[]) =>
     [

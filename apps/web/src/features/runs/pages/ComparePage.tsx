@@ -31,15 +31,19 @@ export function ComparePage() {
   const nav = useNavigate();
   const a = params.get('a');
   const b = params.get('b');
-  const runs = useData<{ id: string; name: string; createdAt: number }[]>(`/datasets/${datasetId}/runs`);
+  const runs = useData<{ id: string; name: string; createdAt: number; traces: number }[]>(`/datasets/${datasetId}/runs`);
   const { data, error } = useData<Data>(a && b ? `/compare?a=${a}&b=${b}` : null, 4000);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [focus, setFocus] = useState(0);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Missing a run: B = newest, A = the one before.
+  // Missing a run: B = the newest run with answers, A = the one with answers before it (runs that never ran are skipped).
   useEffect(() => {
-    if ((!a || !b) && runs.data && runs.data.length >= 2) setParams({ a: a ?? runs.data[1].id, b: b ?? runs.data[0].id }, { replace: true });
+    if ((a && b) || !runs.data || runs.data.length < 2) return;
+    const withAnswers = runs.data.filter((r) => r.traces > 0);
+    const bRun = b ? runs.data.find((r) => r.id === b) : withAnswers[0];
+    const aRun = a ? runs.data.find((r) => r.id === a) : withAnswers.find((r) => r.id !== bRun?.id && r.createdAt < (bRun?.createdAt ?? Infinity)) ?? withAnswers.find((r) => r.id !== bRun?.id);
+    if (aRun && bRun) setParams({ a: aRun.id, b: bRun.id }, { replace: true });
   }, [a, b, runs.data]);
 
   const changed = (v: Verdict) => v === 'better' || v === 'worse' || v === 'mixed';

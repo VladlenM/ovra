@@ -4,7 +4,7 @@ import { DatabaseService } from '../../database/database.service';
 import { assertValidFields, normalize, toZodCode, validateValue } from './schema/dataset-schema';
 import { FIELD_TYPES, SchemaField } from './schema/field-types';
 
-export type ItemInput = { input: string; expected?: string; notes?: string };
+export type ItemInput = { input: unknown; expected?: unknown; notes?: string };
 
 @Injectable()
 export class DatasetsService {
@@ -89,6 +89,12 @@ export class DatasetsService {
     this.db.run("UPDATE evaluators SET datasets = (SELECT COALESCE(json_group_array(value), '[]') FROM json_each(evaluators.datasets) WHERE value != ?) WHERE datasets LIKE ?", id, `%${id}%`);
   }
 
+  runDefaults(datasetId: string) {
+    const r = this.db.one('SELECT run_defaults FROM datasets WHERE id = ?', datasetId);
+    if (!r) throw new NotFoundException();
+    return JSON.parse(r.run_defaults ?? '{}');
+  }
+
   items(datasetId: string) {
     return this.db.all('SELECT id, input, expected, notes, source_trace_id, position FROM dataset_items WHERE dataset_id = ? ORDER BY position', datasetId);
   }
@@ -104,9 +110,10 @@ export class DatasetsService {
     let pos = this.db.one('SELECT COALESCE(MAX(position), 0) AS p FROM dataset_items WHERE dataset_id = ?', datasetId).p;
     const created = this.db.transaction(() =>
       items
-        .filter((i) => String(i.input ?? '').trim())
+        .filter((i) => (typeof i.input === 'string' ? i.input.trim() : i.input != null))
         .map((i) => {
-          const row = { id: newId('item'), input: String(i.input), expected: String(i.expected ?? ''), notes: String(i.notes ?? '') };
+          const text = (v: unknown) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v));
+          const row = { id: newId('item'), input: text(i.input), expected: text(i.expected), notes: text(i.notes) };
           this.db.run(
             'INSERT INTO dataset_items (id, dataset_id, input, expected, notes, source_trace_id, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             row.id, datasetId, row.input, row.expected, row.notes, fromTraceId ?? null, ++pos, Date.now(),

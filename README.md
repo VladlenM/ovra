@@ -155,18 +155,48 @@ Under the hood `register()` sets up OpenTelemetry with the official [`@ai-sdk/ot
 
 ## Run an experiment
 
-```ts
-import { register, runExperiment } from 'ovra-ai-sdk';
+Open a dataset and press **Run experiment**. One window asks two things: where the answers come from, and which evaluators score them. A run can’t start without at least one evaluator, because a run nobody scores tells you nothing.
 
-register();
+![Run experiment](docs/run-dialog.png)
 
-await runExperiment('support-faq', (input, ctx) =>
-  generateText({ model, prompt: input, ...ctx }),
-  { name: 'Shorter system prompt' },
-);
-```
+**Where the answers come from**
 
-`runExperiment` asks Ovra for the dataset, runs your function once per row (4 at a time), and tags each trace with its row, so evaluators can compare each answer with that row's expected answer. A run is scored by the evaluators that have this dataset ticked under **Evaluate → Dataset runs**. Open the dataset's **Runs** tab to see runs and compare two of them.
+- **Your app** (best for agents). Ovra calls an endpoint in your app once per row, and your real code runs: tools, retrieval, everything. Add the endpoint with the SDK:
+
+  ```ts
+  import { experimentMiddleware } from 'ovra-ai-sdk';
+
+  // Express / Node. Only where you run experiments, e.g. not in production:
+  app.post('/ovra/experiment', experimentMiddleware((input, ctx) =>
+    myAgent({ input, ...ctx }),   // pass ctx to your AI SDK call
+  ));
+  ```
+
+  ```ts
+  // Next.js: app/ovra/experiment/route.ts
+  import { experimentHandler } from 'ovra-ai-sdk';
+  export const POST = experimentHandler((input, ctx) => generateText({ model, prompt: input, ...ctx }));
+  ```
+
+  Paste the endpoint’s address in the dialog and press **Test**: it tells you whether the app is running, the path exists and the key matches. Ovra signs every request with your Ovra API key (HMAC, like Stripe webhooks) and the handler checks it against `OVRA_API_KEY`, so there is no extra secret and nobody else can trigger the endpoint. The handler sends the trace before it answers; if your code forgets `ctx` or doesn’t use the AI SDK, return the answer and Ovra scores that instead. Point the endpoint at a code path that doesn’t publish or charge anything: a run is a test.
+
+- **A prompt.** Ovra calls OpenAI (the key from **Settings**) with a system prompt and a message you write in the dialog; `{{input}}` is the row, `{{input.field}}` a field of it. If the dataset has an output schema, answers come back as JSON that matches it. Good for comparing prompts or models without touching code.
+
+- **A script.** `runExperiment()` from your code, handy in CI:
+
+  ```ts
+  import { register, runExperiment } from 'ovra-ai-sdk';
+
+  register();
+  await runExperiment('support-faq', (input, ctx) =>
+    generateText({ model, prompt: input, ...ctx }),
+    { name: 'Shorter system prompt' },
+  );
+  ```
+
+**While it runs** the run page shows progress row by row, failed rows with the reason (“Your app answered 500: …”), and a **Stop** button. When it finishes it says right away how it compares with the previous run (“This run fixed 2 answers and broke 1”), with a link to the side-by-side comparison. **Run again** repeats it with the same settings after you change your code. The dialog remembers the endpoint and prompt per dataset.
+
+**Filling a dataset from a script.** `POST /v1/datasets/<name>/items` with `Authorization: Bearer <key>` adds rows (objects are stored as JSON) and creates the dataset if needed, so a script can save real inputs, for example today’s candidates for a news agent, and you run them later.
 
 ![A run](docs/run.png)
 
@@ -354,7 +384,7 @@ your app ──(AI SDK 7 + @ai-sdk/otel)──► OTLP/HTTP JSON ──► /v1/t
                                                 React UI ◄── /api
 ```
 
-AI SDK 7 emits spans that follow the OpenTelemetry GenAI conventions (`invoke_agent`, `chat`, `execute_tool`, with `gen_ai.input.messages`, `gen_ai.output.messages`, token usage and so on). Ovra stores the spans, builds one summary row per trace, and scores it when the root span arrives. Output checks score right away; Decision evaluators go through a small queue (two calls at a time) to the AI judge. Each (trace, evaluator) pair gets one score row, claimed before the judge is called, so nothing is judged twice.
+AI SDK 7 emits spans that follow the OpenTelemetry GenAI conventions (`invoke_agent`, `chat`, `execute_tool`, with `gen_ai.input.messages`, `gen_ai.output.messages`, token usage and so on). Ovra stores the spans, builds one summary row per trace, and scores it when the root span arrives. Runs started from Ovra go through a small runner: it calls your endpoint (signed) or the model, a few rows at a time, and records each row’s outcome. Output checks score right away; Decision evaluators go through a small queue (two calls at a time) to the AI judge. Each (trace, evaluator) pair gets one score row, claimed before the judge is called, so nothing is judged twice.
 
 ## Architecture
 
@@ -374,7 +404,7 @@ apps/
         traces/         trace summaries, list and detail
         evaluators/     output checks, AI judge (queue + transcript), ScoringService
         datasets/       datasets and their rows
-        runs/           experiment runs, comparing two runs (+ POST /v1/runs for the SDK)
+        runs/           runs (your app / prompt / script), runner, comparing two runs (+ /v1/runs, /v1/datasets for scripts)
         api-keys/       keys for apps that send data
         settings/       AI judge settings (key stored encrypted)
         overview/       dashboard and sidebar numbers
@@ -384,8 +414,8 @@ apps/
       features/
         dashboard/      welcome, setup guide, 7-day stats
         traces/         list, detail, GenAI span helpers
-        datasets/       list, editor, import, runs table
-        runs/           run detail, compare two runs
+        datasets/       list, editor, import, run dialog, runs table
+        runs/           live run page, compare two runs
         evaluators/     list and editor
         settings/       API keys, AI judge, connect guide
       components/       shared UI (ui/, icons, StatCard, ConnectSteps)

@@ -4,6 +4,8 @@ import { Icon } from '@/components/icons';
 import { PassBar } from '@/components/ui';
 import { ago, ms, num } from '@/lib/format';
 
+const MODE: Record<string, string> = { app: 'Your app', prompt: 'Prompt', script: 'Script' };
+
 /** Runs of a dataset. Tick two to compare them (the older one becomes A). */
 export function RunsTable({ datasetId, runs, onRun }: { datasetId: string; runs: any[]; onRun: () => void }) {
   const nav = useNavigate();
@@ -12,8 +14,8 @@ export function RunsTable({ datasetId, runs, onRun }: { datasetId: string; runs:
     <div className="card empty">
       <Icon.play />
       <h3>No runs yet</h3>
-      <p>A run sends every row through your app and scores the answers with your evaluators.</p>
-      <button className="btn primary" style={{ marginTop: 10 }} onClick={onRun}>How to start a run</button>
+      <p>A run sends every row through your app (or a prompt) and scores the answers with your evaluators.</p>
+      <button className="btn primary" style={{ marginTop: 10 }} onClick={onRun}><Icon.play /> Run experiment</button>
     </div>
   );
 
@@ -51,7 +53,10 @@ export function RunsTable({ datasetId, runs, onRun }: { datasetId: string; runs:
                       <input type="checkbox" className="pick-box" aria-label={`Pick ${r.name}`} checked={picked.includes(r.id)} readOnly />
                     </td>
                   )}
-                  <td><div style={{ fontWeight: 600 }}>{r.name}</div><div className="faint" style={{ fontSize: 12 }}>{ago(r.createdAt)} · {r.traces} items</div></td>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{r.name} {r.status === 'running' && <span className="badge"><span className="spin" /> {r.progress ? `${r.progress.done + r.progress.failed}/${r.progress.total}` : 'running'}</span>}{r.status === 'stopped' && <span className="badge">Stopped</span>}</div>
+                    <div className="faint" style={{ fontSize: 12 }}>{MODE[r.mode] ?? 'Script'} · {ago(r.createdAt)} · {r.traces} rows</div>
+                  </td>
                   <td>
                     <PassBar passed={r.passed} total={r.checks} />
                     {delta != null && Math.abs(delta) > 0.001 && <div style={{ fontSize: 12, marginTop: 4, color: delta > 0 ? 'var(--green)' : 'var(--red)' }}>{delta > 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))} pts vs previous run</div>}

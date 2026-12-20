@@ -98,6 +98,17 @@ CREATE TABLE IF NOT EXISTS runs (
   name TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- One row per dataset row of a run started from Ovra: what happened to it.
+CREATE TABLE IF NOT EXISTS run_rows (
+  run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL,
+  status TEXT NOT NULL,            -- pending | running | done | error | skipped
+  error TEXT,
+  started_at INTEGER,
+  finished_at INTEGER,
+  PRIMARY KEY (run_id, item_id)
+);
 `;
 
 /** Columns added after the first release. Each runs once, if the column is missing. */
@@ -111,4 +122,13 @@ export const MIGRATIONS: { table: string; column: string; sql: string; after?: s
   },
   // done | pending (an AI judge is on it) | waiting (needs a judge key) | error
   { table: 'scores', column: 'status', sql: "ALTER TABLE scores ADD COLUMN status TEXT NOT NULL DEFAULT 'done'" },
+  // How a run was started: script (runExperiment in your code), app (Ovra calls your endpoint) or prompt (Ovra calls the model).
+  { table: 'runs', column: 'mode', sql: "ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'script'" },
+  // running | done | stopped
+  { table: 'runs', column: 'status', sql: "ALTER TABLE runs ADD COLUMN status TEXT NOT NULL DEFAULT 'done'" },
+  { table: 'runs', column: 'config', sql: "ALTER TABLE runs ADD COLUMN config TEXT NOT NULL DEFAULT '{}'" },
+  { table: 'runs', column: 'note', sql: 'ALTER TABLE runs ADD COLUMN note TEXT' },
+  { table: 'runs', column: 'finished_at', sql: 'ALTER TABLE runs ADD COLUMN finished_at INTEGER' },
+  // The last settings used to run this dataset, so "Run experiment" opens ready to go.
+  { table: 'datasets', column: 'run_defaults', sql: "ALTER TABLE datasets ADD COLUMN run_defaults TEXT NOT NULL DEFAULT '{}'" },
 ];

@@ -1,6 +1,6 @@
 {
   "name": "ovra-ai-sdk",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "One line to trace your Vercel AI SDK 7 app in Ovra: tiny self-hosted traces, evals and datasets.",
   "keywords": [
     "ai",

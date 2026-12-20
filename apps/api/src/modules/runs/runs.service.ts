@@ -30,20 +30,49 @@ export class RunsService {
     };
   }
 
+  private progress(runId: string) {
+    const rows = this.db.all('SELECT status, COUNT(*) AS n FROM run_rows WHERE run_id = ? GROUP BY status', runId);
+    const n = (s: string) => rows.find((r) => r.status === s)?.n ?? 0;
+    const total = rows.reduce((a, r) => a + r.n, 0);
+    return total ? { total, done: n('done'), failed: n('error'), running: n('running'), pending: n('pending'), skipped: n('skipped') } : null;
+  }
+
+  private head(r: any) {
+    const config = JSON.parse(r.config ?? '{}');
+    return {
+      id: r.id, name: r.name, datasetId: r.datasetId, createdAt: r.createdAt, finishedAt: r.finished_at ?? null,
+      mode: r.mode ?? 'script', status: r.status ?? 'done', note: r.note ?? null,
+      // What produced the answers: the endpoint, or the prompt and model. (Never anything secret.)
+      config: r.mode === 'app' ? { url: config.url, concurrency: config.concurrency } : r.mode === 'prompt' ? { model: config.model, system: config.system, template: config.template } : {},
+      progress: this.progress(r.id),
+    };
+  }
+
+  private static readonly RUN_COLS = 'id, name, dataset_id AS datasetId, created_at AS createdAt, finished_at, mode, status, note, config';
+
   listForDataset(datasetId: string) {
     return this.db
-      .all('SELECT id, name, created_at AS createdAt FROM runs WHERE dataset_id = ? ORDER BY created_at DESC', datasetId)
-      .map((r) => ({ ...r, ...this.stats(r.id) }));
+      .all(`SELECT ${RunsService.RUN_COLS} FROM runs WHERE dataset_id = ? ORDER BY created_at DESC`, datasetId)
+      .map((r) => ({ ...this.head(r), ...this.stats(r.id) }));
   }
 
   detail(runId: string) {
-    const run = this.db.one('SELECT id, name, dataset_id AS datasetId, created_at AS createdAt FROM runs WHERE id = ?', runId);
+    const run = this.db.one(`SELECT ${RunsService.RUN_COLS} FROM runs WHERE id = ?`, runId);
     if (!run) throw new NotFoundException();
     const byItem = this.traces.byRun(runId);
+    const rowState = new Map(this.db.all('SELECT item_id, status, error FROM run_rows WHERE run_id = ?', runId).map((r) => [r.item_id, r]));
+    // The run before this one: the page answers “did this change make things better?” without a click.
+    const prev = this.db.one('SELECT r.id, r.name FROM runs r WHERE r.dataset_id = ? AND r.created_at < ? AND EXISTS (SELECT 1 FROM traces t WHERE t.run_id = r.id) ORDER BY r.created_at DESC LIMIT 1', run.datasetId, run.createdAt);
+    const ds = this.db.one('SELECT name FROM datasets WHERE id = ?', run.datasetId);
     return {
-      ...run,
+      ...this.head(run),
+      dataset: ds?.name ?? '',
       ...this.stats(runId),
-      rows: this.datasets.items(run.datasetId).map((i) => ({ itemId: i.id, input: i.input, expected: i.expected, trace: byItem.get(i.id) ?? null })),
+      previous: prev && run.status !== 'running' ? { id: prev.id, name: prev.name, counts: this.compare(prev.id, run.id).counts } : prev ? { id: prev.id, name: prev.name, counts: null } : null,
+      rows: this.datasets.items(run.datasetId).map((i) => ({
+        itemId: i.id, input: i.input, expected: i.expected, trace: byItem.get(i.id) ?? null,
+        state: rowState.get(i.id)?.status ?? null, error: rowState.get(i.id)?.error ?? null,
+      })),
     };
   }
 
@@ -93,6 +122,12 @@ export class RunsService {
     };
 
     return { dataset: ds, a: side(a, ta), b: side(b, tb), evaluators, counts, rows };
+  }
+
+  raw(runId: string) {
+    const r = this.db.one('SELECT * FROM runs WHERE id = ?', runId);
+    if (!r) throw new NotFoundException();
+    return r;
   }
 
   remove(runId: string) {

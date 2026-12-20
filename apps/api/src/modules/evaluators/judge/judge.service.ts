@@ -1,8 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { createOpenAI } from '@ai-sdk/openai';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { DatabaseService } from '../../../database/database.service';
+import { openaiModel } from '../../settings/openai';
 import { SettingsService } from '../../settings/settings.service';
 import { buildTranscript, shorten } from './transcript';
 
@@ -98,8 +98,8 @@ export class JudgeService implements OnModuleInit {
 
   transcriptOf(traceId: string, itemId?: string | null, output?: string | null) {
     const spans = this.db.all('SELECT span_id, parent_id, operation, start_ms, attributes FROM spans WHERE trace_id = ?', traceId);
-    const expected = itemId ? this.db.one('SELECT expected FROM dataset_items WHERE id = ?', itemId)?.expected ?? null : null;
-    return buildTranscript({ spans, expected, fallbackOutput: output });
+    const item = itemId ? this.db.one('SELECT input, expected FROM dataset_items WHERE id = ?', itemId) : null;
+    return buildTranscript({ spans, expected: item?.expected ?? null, fallbackOutput: output, fallbackInput: item?.input ?? null });
   }
 
   /** One yes/no question about a transcript. Throws when the judge can't be reached. */
@@ -107,9 +107,8 @@ export class JudgeService implements OnModuleInit {
     if (!question.trim()) throw new Error('This evaluator has no question.');
     const s = this.settings.judge();
     if (!s.apiKey) throw Object.assign(new Error('Add an OpenAI key in Settings to judge this answer.'), { waiting: true });
-    const provider = createOpenAI({ apiKey: s.apiKey, ...(s.baseUrl ? { baseURL: s.baseUrl } : {}) });
     const { output } = await generateText({
-      model: provider.chat(s.model),
+      model: openaiModel(s),
       output: Output.object({ schema: Verdict }),
       system: SYSTEM,
       prompt: `Question: ${question.trim()}\n\n${transcript}`,

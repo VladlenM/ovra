@@ -35,6 +35,11 @@ export function register(options: Options = {}) {
   return { flush, shutdown };
 }
 
+/** The url and key register() is using (for the experiment endpoint). */
+export function currentConfig() {
+  return config;
+}
+
 /** Sends any spans still in memory. Call before a short script exits. */
 export async function flush() {
   await (sdk as any)?._tracerProvider?.forceFlush?.();
@@ -106,3 +111,6 @@ export async function runExperiment<I = string, E = string>(
   console.log(`[ovra] ${run.name}: ${run.items.length - failed}/${run.items.length} items ran → ${link}`);
   return { runId: run.runId, url: link };
 }
+
+export { experimentHandler, experimentMiddleware, verifySignature } from './experiment-handler';
+export type { ExperimentRequest, ExperimentTask } from './experiment-handler';

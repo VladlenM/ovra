@@ -77,7 +77,28 @@ If Next.js complains about the package, add `serverExternalPackages: ['ovra-ai-s
 
 ## Experiments
 
-Run your code over a dataset and compare the results:
+Run a dataset against your real code and compare runs. Two ways:
+
+**From Ovra (Run experiment → Your app).** Add one endpoint; Ovra calls it once per dataset row:
+
+```ts
+import { experimentMiddleware } from 'ovra-ai-sdk';
+
+// Express / Node (keep it out of production)
+app.post('/ovra/experiment', experimentMiddleware((input, ctx) =>
+  generateText({ model, prompt: input, ...ctx }),
+));
+```
+
+```ts
+// Next.js: app/ovra/experiment/route.ts
+import { experimentHandler } from 'ovra-ai-sdk';
+export const POST = experimentHandler((input, ctx) => generateText({ model, prompt: input, ...ctx }));
+```
+
+Requests are signed with your Ovra API key and checked against `OVRA_API_KEY`; anything else gets 401. `ctx` links the trace to the row; the handler flushes the trace before it answers.
+
+**From a script (or CI):**
 
 ```ts
 import { register, runExperiment } from 'ovra-ai-sdk';
@@ -91,12 +112,7 @@ await runExperiment('support-faq', (input, ctx) =>
 // [ovra] Shorter system prompt: 20/20 items ran → http://localhost:4600/runs/run_…
 ```
 
-Each row runs once (4 at a time) and its trace is linked to the row through `ctx`, so evaluators can compare the answer with the expected one. Datasets with a schema hand you typed objects:
-
-```ts
-await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) =>
-  generateText({ model, prompt: input.message, ...ctx }));
-```
+Each row runs once and its trace is linked to the row through `ctx`, so evaluators can compare the answer with the expected one. Datasets with a schema hand you typed objects: `runExperiment<{ message: string }>(...)`, `experimentMiddleware<{ message: string }>(...)`.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/VladlenM/ovra/main/docs/run.png" alt="An experiment run in Ovra" width="100%">
@@ -110,6 +126,9 @@ await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) 
 | `flush()` | Sends spans still in memory. Call it at the end of short scripts. |
 | `shutdown()` | Flushes and stops. |
 | `runExperiment(dataset, task, { name?, concurrency? })` | Runs `task` over a dataset and records a run. |
+| `experimentMiddleware(task, { apiKey? })` | Express / Node endpoint for “Run experiment → Your app”. |
+| `experimentHandler(task, { apiKey? })` | The same for Web `Request` / `Response` (Next.js, Hono, Bun). |
+| `verifySignature(body, timestamp, signature, apiKey)` | Checks an Ovra request yourself, if you write your own endpoint. |
 
 Built on the official [`@ai-sdk/otel`](https://www.npmjs.com/package/@ai-sdk/otel) integration and OpenTelemetry. Already have your own OpenTelemetry setup? Point any OTLP/HTTP JSON exporter at `POST /v1/traces` with `Authorization: Bearer <key>`.
 

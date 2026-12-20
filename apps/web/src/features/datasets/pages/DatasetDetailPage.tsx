@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ImportRowsModal } from '../components/ImportRowsModal';
-import { RunHowToModal } from '../components/RunHowToModal';
+import { RunDialog } from '../components/RunDialog';
 import { RunsTable } from '../components/RunsTable';
 import { SchemaTab } from '../components/schema/SchemaTab';
 import { ValueForm } from '../components/ValueForm';
@@ -107,7 +107,16 @@ export function DatasetDetailPage() {
       )}
 
       {importing && <ImportRowsModal datasetId={id!} onClose={() => setImporting(false)} onDone={() => (setImporting(false), ds.reload())} />}
-      {howTo && <RunHowToModal name={d.name} onClose={() => setHowTo(false)} />}
+      {howTo && (
+        <RunDialog
+          dataset={{ id: d.id, name: d.name }}
+          rows={d.items.length}
+          hasInputSchema={inSchema.length > 0}
+          hasOutputSchema={outSchema.length > 0}
+          inputFields={inSchema.map((f) => f.name)}
+          onClose={() => (setHowTo(false), runs.reload())}
+        />
+      )}
     </Page>
   );
 }
