@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { StatCard } from '@/components/StatCard';
-import { PassBar } from '@/components/ui';
+import { Page, PassBar } from '@/components/ui';
 import { useData } from '@/lib/api-client';
 import { ago, ms, num, pct } from '@/lib/format';
 import { ConnectCard } from '../components/ConnectCard';
@@ -12,14 +12,18 @@ export function DashboardPage() {
   if (!d) return null;
   const hasData = d.everReceived;
 
-  return (
-    <div className="page">
-      <Hero compact={hasData} />
-      {!hasData ? (
+  if (!hasData) {
+    return (
+      <div className="page">
+        <Hero compact={false} />
         <ConnectCard apiKey={d.firstKey} />
-      ) : (
-        <>
-          <div className="section-title">Last 7 days</div>
+      </div>
+    );
+  }
+
+  return (
+    <Page title="Overview" subtitle="The last 7 days across all your agents: what ran, what passed, what needs a look.">
+      <>
           <div className="grid grid-4">
             <StatCard label="Traces" value={num(d.week.traces)} sub={`${num(d.week.tokens)} tokens`} />
             <StatCard label="Checks passed" value={pct(d.week.passed, d.week.checks)} sub={`${num(d.week.passed)} of ${num(d.week.checks)} checks`} />
@@ -27,7 +31,7 @@ export function DashboardPage() {
             <StatCard label="Errors" value={num(d.week.errors)} sub={d.week.traces ? `${pct(d.week.errors, d.week.traces)} of traces` : '—'} />
           </div>
 
-          <div className="grid" style={{ gridTemplateColumns: '1.4fr 1fr', marginTop: 14 }}>
+          <div className="grid dash-row" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
             <div className="card card-pad">
               <div className="row"><b>Traces per day</b><div className="spacer" /><Link className="link" to="/traces">All traces →</Link></div>
               <WeekChart days={d.days} />
@@ -49,9 +53,9 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-3" style={{ marginTop: 14 }}>
+          <div className="grid grid-3 dash-row">
             <div className="card card-pad" style={{ gridColumn: 'span 2' }}>
-              <b>Needs attention</b>
+              <div className="row"><b>Needs attention</b><div className="spacer" /><Link className="link" to="/traces?filter=failed">Failed traces →</Link></div>
               {d.failures.length ? (
                 <div className="list">
                   {d.failures.map((f: any) => (
@@ -63,15 +67,15 @@ export function DashboardPage() {
                     </Link>
                   ))}
                 </div>
-              ) : <p className="muted">Nothing failed recently. 🎉</p>}
+              ) : <p className="muted card-empty">Nothing failed in the last 7 days.</p>}
             </div>
             <div className="card card-pad">
               <div className="row"><b>Latest runs</b><div className="spacer" /><Link className="link" to="/datasets">Datasets →</Link></div>
               {d.runs.length ? (
                 <div className="stack">
-                  {d.runs.map((r: any) => (
+                  {d.runs.slice(0, 4).map((r: any) => (
                     <Link key={r.id} to={`/runs/${r.id}`} className="run-mini">
-                      <div className="row"><span style={{ fontWeight: 550 }}>{r.name}</span><div className="spacer" /><span className="faint" style={{ fontSize: 12 }}>{ago(r.createdAt)}</span></div>
+                      <div className="row" style={{ alignItems: 'baseline' }}><span className="clip-1" style={{ fontWeight: 550 }} title={r.name}>{r.name}</span><div className="spacer" /><span className="faint nowrap" style={{ fontSize: 12 }}>{ago(r.createdAt)}</span></div>
                       <div className="faint" style={{ fontSize: 12, margin: '2px 0 6px' }}>{r.dataset}</div>
                       <PassBar passed={r.passed} total={r.checks} />
                     </Link>
@@ -82,7 +86,7 @@ export function DashboardPage() {
           </div>
 
           {d.agents.length > 1 && (
-            <div className="card" style={{ marginTop: 14, overflow: 'hidden' }}>
+            <div className="card dash-row" style={{ overflow: 'hidden' }}>
               <table className="table">
                 <thead><tr><th>Agent</th><th className="num">Traces</th><th className="num">Avg time</th><th style={{ width: '30%' }}>Checks passed</th></tr></thead>
                 <tbody>
@@ -93,8 +97,7 @@ export function DashboardPage() {
               </table>
             </div>
           )}
-        </>
-      )}
-    </div>
+      </>
+    </Page>
   );
 }

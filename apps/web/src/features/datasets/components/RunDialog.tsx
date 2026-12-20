@@ -163,7 +163,7 @@ export const POST = experimentHandler((input, ctx) =>
           </div>
           <div className="field">
             <label className="label">System prompt</label>
-            <textarea className="textarea" rows={3} placeholder="You are a support agent for Acme. Answer in two sentences." value={system} onChange={(e) => setSystem(e.target.value)} />
+            <textarea className="textarea" rows={system.split("\n").length > 3 ? 10 : 4} placeholder="You are a support agent for Acme. Answer in two sentences." value={system} onChange={(e) => setSystem(e.target.value)} />
           </div>
           <div className="field" style={{ marginBottom: 0 }}>
             <label className="label">Message for each row</label>

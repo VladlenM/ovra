@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Msg, short } from '../lib/genai';
+import { Rich } from '@/components/ui';
 
 /** Long text shows its beginning first; the full text is one click away (nothing is cut on the server). */
-function Long({ text, limit = 1600 }: { text: string; limit?: number }) {
+function Long({ text, limit = 1600, rich }: { text: string; limit?: number; rich?: boolean }) {
   const [open, setOpen] = useState(false);
-  if (text.length <= limit) return <>{text}</>;
+  if (text.length <= limit) return rich ? <Rich text={text} /> : <>{text}</>;
   return (
     <>
       {open ? text : `${text.slice(0, limit).trimEnd()}…`}
@@ -25,7 +26,7 @@ export function Message({ m }: { m: Msg }) {
         if (p.type === 'text') return (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: role === 'user' ? 'flex-end' : 'flex-start' }}>
             <div className="bubble-role">{role === 'user' ? 'User' : role === 'system' ? 'System' : 'Assistant'}</div>
-            <div className={`bubble ${role}`}><Long text={String(p.content ?? '')} /></div>
+            <div className={`bubble ${role}`}><Long text={String(p.content ?? '')} rich={role === 'assistant'} /></div>
           </div>
         );
         if (p.type === 'tool_call') return <div key={i} className="tool-chip">Calls <b>{p.name}</b> <span className="mono muted">{short(p.arguments)}</span></div>;

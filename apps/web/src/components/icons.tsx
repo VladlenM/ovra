@@ -15,6 +15,9 @@ export const Icon = {
   back: I(<path d="M15 18l-6-6 6-6" />),
   trash: I(<><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>),
   play: I(<path d="M7 5l12 7-12 7z" />),
+  tool: I(<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />),
+  chevronLeft: I(<path d="M15 18l-6-6 6-6" />),
+  chevronRight: I(<path d="M9 18l6-6-6-6" />),
   bolt: I(<path d="M13 3L5 14h6l-1 7 8-11h-6z" />),
 };
 

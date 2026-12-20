@@ -42,7 +42,7 @@ export function SettingsPage() {
                 </td>
                 <td className="muted">{k.lastUsedAt ? ago(k.lastUsedAt) : 'Never'}</td>
                 <td>
-                  <button className="btn ghost sm" aria-label="Delete key" onClick={async () => { if (confirm(`Revoke “${k.name}”? Apps using it stop sending traces.`)) { await api(`/keys/${k.id}`, { method: 'DELETE' }); keys.reload(); } }}><Icon.trash /></button>
+                  <button className="btn ghost sm quiet" aria-label="Delete key" title="Revoke key" onClick={async () => { if (confirm(`Revoke “${k.name}”? Apps using it stop sending traces.`)) { await api(`/keys/${k.id}`, { method: 'DELETE' }); keys.reload(); } }}><Icon.trash /></button>
                 </td>
               </tr>
             ))}

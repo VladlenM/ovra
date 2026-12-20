@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '@/lib/api-client';
 import { Modal, Segmented, toast } from '@/components/ui';
+import { Icon } from '@/components/icons';
 import type { FieldType, Item, ItemTool, SchemaField } from '../types';
 import { ToolsEditor } from './ToolsEditor';
 import { ValueForm } from './ValueForm';
@@ -57,12 +58,12 @@ export function ItemModal({ item, index, total, types, inSchema, outSchema, onCl
     fields.length ? <ValueForm fields={fields} types={types} value={value} onSave={set} /> : <textarea className="textarea" rows={value.length > 400 ? 12 : 5} placeholder={placeholder} value={value} onChange={(e) => set(e.target.value)} />;
 
   return (
-    <Modal wide title={`Row ${index + 1}`} subtitle={`of ${total}`} onClose={() => (!dirty || confirm('Discard the changes to this row?')) && onClose()}
+    <Modal wide title={`Row ${index + 1} of ${total}`} onClose={() => (!dirty || confirm('Discard the changes to this row?')) && onClose()}
+      aside={<>
+        <button className="btn icon-btn" disabled={index === 0} onClick={() => move(-1)} aria-label="Previous row" title="Previous row"><Icon.chevronLeft /></button>
+        <button className="btn icon-btn" disabled={index === total - 1} onClick={() => move(1)} aria-label="Next row" title="Next row"><Icon.chevronRight /></button>
+      </>}
       footer={<>
-        <div className="row" style={{ marginRight: 'auto', gap: 4 }}>
-          <button className="btn ghost sm" disabled={index === 0} onClick={() => move(-1)} aria-label="Previous row">‹</button>
-          <button className="btn ghost sm" disabled={index === total - 1} onClick={() => move(1)} aria-label="Next row">›</button>
-        </div>
         <button className="btn" onClick={onClose}>{dirty ? 'Cancel' : 'Close'}</button>
         <button className="btn primary" disabled={!dirty || busy} onClick={() => save()}>Save</button>
       </>}>

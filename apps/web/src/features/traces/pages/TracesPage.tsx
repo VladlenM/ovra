@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { StatCard } from '@/components/StatCard';
 import { useData } from '@/lib/api-client';
 import { ago, ms, num, pct } from '@/lib/format';
-import { Checks, Page, Segmented } from '@/components/ui';
+import { Checks, Page, Rich, Segmented } from '@/components/ui';
+import { Icon } from '@/components/icons';
 
 type Trace = {
   traceId: string; name: string; model: string | null; input: string | null; output: string | null;
@@ -13,7 +14,9 @@ type Trace = {
 
 export function TracesPage() {
   const nav = useNavigate();
-  const [status, setStatus] = useState<'all' | 'error' | 'failed'>('all');
+  const [params] = useSearchParams();
+  const initial = params.get('filter');
+  const [status, setStatus] = useState<'all' | 'error' | 'failed'>(initial === 'failed' || initial === 'error' ? initial : 'all');
   const [name, setName] = useState('');
   const [search, setSearch] = useState('');
   const query = useMemo(() => {
@@ -55,25 +58,25 @@ export function TracesPage() {
         <table className="table">
           <thead>
             <tr>
-              <th style={{ width: 120 }}>When</th>
-              <th>Input</th>
+              <th style={{ width: 190 }}>Agent</th>
+              <th style={{ width: '34%' }}>Input</th>
               <th>Output</th>
-              <th style={{ width: 90 }}>Checks</th>
-              <th className="num" style={{ width: 90 }}>Time</th>
-              <th className="num" style={{ width: 90 }}>Tokens</th>
+              <th style={{ width: 84 }}>Checks</th>
+              <th className="num" style={{ width: 80 }}>Time</th>
+              <th className="num" style={{ width: 84 }}>Tokens</th>
             </tr>
           </thead>
           <tbody>
             {traces.data?.map((t) => (
               <tr key={t.traceId} className="clickable" onClick={() => nav(`/traces/${t.traceId}`)}>
                 <td>
-                  <div style={{ fontWeight: 550 }}>{t.name}</div>
+                  <div className="clip-1" style={{ fontWeight: 550 }} title={t.name}>{t.name}</div>
                   <div className="faint" style={{ fontSize: 12 }}>{ago(t.startedAt)}</div>
                 </td>
                 <td><div className="clip">{t.input ?? <span className="faint">—</span>}</div></td>
                 <td>
-                  {t.status === 'error' ? <span className="badge red">Error</span> : <div className="clip muted">{t.output ?? '—'}</div>}
-                  {!!t.tools.length && <div style={{ marginTop: 4 }}>{t.tools.map((x) => <span key={x} className="badge amber" style={{ marginRight: 4 }}>⚙ {x}</span>)}</div>}
+                  {t.status === 'error' ? <span className="badge red">Error</span> : <div className="clip muted">{t.output ? <Rich text={t.output} /> : '—'}</div>}
+                  {!!t.tools.length && <div className="tool-line clip-1" title={t.tools.join(', ')}><Icon.tool size={12} /> {t.tools.join(' · ')}</div>}
                 </td>
                 <td><Checks scores={t.scores} /></td>
                 <td className="num">{ms(t.durationMs)}</td>

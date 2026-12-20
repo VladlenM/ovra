@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { AddToDatasetButton } from '../components/AddToDatasetButton';
 import { Message } from '../components/Message';
 import { SpanPanel } from '../components/SpanPanel';
@@ -57,7 +57,7 @@ export function TraceDetailPage() {
       </span>}
       actions={<>
         <AddToDatasetButton traceId={t.traceId} />
-        <button className="btn danger" onClick={async () => { await api(`/traces/${t.traceId}`, { method: 'DELETE' }); nav('/traces'); }}><Icon.trash /> Delete</button>
+        <button className="btn ghost danger icon-btn" aria-label="Delete trace" title="Delete trace" onClick={async () => { if (!confirm('Delete this trace and its scores?')) return; await api(`/traces/${t.traceId}`, { method: 'DELETE' }); nav('/traces'); }}><Icon.trash /></button>
       </>}
     >
       <div className="trace-layout">
@@ -65,7 +65,7 @@ export function TraceDetailPage() {
           <div className="card card-pad">
             <div className="section-title" style={{ marginTop: 0 }}>Conversation</div>
             <div className="convo">
-              {system && <div className="bubble system"><b>System</b> · {systemText(system)}</div>}
+              {system && <SystemPrompt text={systemText(system)} />}
               {messages.map((m, i) => <Message key={i} m={m} />)}
               {t.error && <div className="badge red" style={{ alignSelf: 'flex-start' }}>{t.error}</div>}
             </div>
@@ -101,7 +101,7 @@ export function TraceDetailPage() {
               <dt>Tokens</dt><dd>{num(t.inputTokens)} in · {num(t.outputTokens)} out</dd>
               <dt>Tools</dt><dd>{t.tools.length ? t.tools.join(', ') : '—'}</dd>
               <dt>Steps</dt><dd>{t.spanCount} spans</dd>
-              {Object.entries(t.context).filter(([k]) => !k.startsWith('ovra')).map(([k, v]) => (<><dt key={k}>{k}</dt><dd>{short(v)}</dd></>))}
+              {Object.entries(t.context).filter(([k]) => !k.startsWith('ovra')).map(([k, v]) => (<Fragment key={k}><dt>{k}</dt><dd>{short(v)}</dd></Fragment>))}
             </dl>
           </div>
 
@@ -122,3 +122,16 @@ export function TraceDetailPage() {
   );
 }
 
+
+/** Long instructions fold to a few lines, so the conversation itself is what you see first. */
+function SystemPrompt({ text }: { text: string }) {
+  const long = text.split('\n').length > 6 || text.length > 600;
+  const [open, setOpen] = useState(!long);
+  return (
+    <div className="bubble system">
+      <div className="bubble-role" style={{ margin: '0 0 4px' }}>System</div>
+      <div className={open ? '' : 'fold'}>{text}</div>
+      {long && <button className="link-btn fold-toggle" onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show all'}</button>}
+    </div>
+  );
+}

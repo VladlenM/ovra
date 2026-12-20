@@ -9,3 +9,4 @@ export * from './PassBar';
 export * from './Cell';
 export * from './EnvBlock';
 export * from './ScoreList';
+export * from './Rich';

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useData } from '@/lib/api-client';
 import { ms, num, pct } from '@/lib/format';
 import { Icon } from '@/components/icons';
-import { Page, PassBar, Segmented, toast } from '@/components/ui';
+import { Page, PassBar, Rich, Segmented, toast } from '@/components/ui';
 
 const MODE: Record<string, string> = { app: 'Your app', prompt: 'Prompt in Ovra', script: 'Script' };
 
@@ -48,7 +48,7 @@ export function RunDetailPage() {
         : <>
             {r.mode !== 'script' && <button className="btn primary" onClick={again}><Icon.play /> Run again</button>}
             <button className="btn" onClick={() => nav(`/datasets/${r.datasetId}/compare?b=${id}`)}>Compare</button>
-            <button className="btn ghost danger" aria-label="Delete run" onClick={remove}><Icon.trash /></button>
+            <button className="btn ghost danger icon-btn" aria-label="Delete run" title="Delete run" onClick={remove}><Icon.trash /></button>
           </>}
     >
       {p && (running || p.failed > 0 || p.skipped > 0) && (
@@ -134,7 +134,7 @@ function answerCell(row: any) {
   if (row.trace.status === 'error') return <span className="row-error">{row.trace.error ?? row.error ?? 'Error'}</span>;
   return (
     <>
-      <div className="clamp" style={{ WebkitLineClamp: 4 }}>{row.trace.output}</div>
+      <div className="clamp" style={{ WebkitLineClamp: 4 }}><Rich text={row.trace.output ?? ''} /></div>
       {!!row.unanswered?.length && (
         <div className="row-warn" title="The model called a tool with an input this row has no answer for. Add one on the row's Tools tab.">
           No recorded answer for {[...new Set(row.unanswered)].join(', ')}

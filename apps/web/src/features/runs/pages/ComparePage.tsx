@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useData } from '@/lib/api-client';
 import { ms, num } from '@/lib/format';
 import { Icon } from '@/components/icons';
-import { Page, Segmented } from '@/components/ui';
+import { Page, Rich, Segmented } from '@/components/ui';
 
 type Verdict = 'better' | 'worse' | 'mixed' | 'reworded' | 'same' | 'missing';
 type Score = { evaluatorId: string; name: string; status: string; passed: boolean; reason: string };
@@ -100,12 +100,15 @@ export function ComparePage() {
               <Count n={data.counts.same} label="same" />
               {!!data.counts.missing && <Count n={data.counts.missing} label="not in both runs" />}
             </div>
-            <div className="cmp-metrics">
-              {data.evaluators.map((e) => <Metric key={e.id} label={e.name} tag={e.kind === 'decision' ? 'AI judge' : undefined} a={rate(e.a)} b={rate(e.b)} fmt={(v) => `${Math.round(v * 100)}%`} higherIsBetter />)}
-              <Metric label="Avg time" a={data.a.avgMs} b={data.b.avgMs} fmt={ms} />
-              <Metric label="Tokens per answer" a={data.a.avgTokens} b={data.b.avgTokens} fmt={(v) => num(Math.round(v))} />
-              {(data.a.errors > 0 || data.b.errors > 0) && <Metric label="Errors" a={data.a.errors} b={data.b.errors} fmt={(v) => String(v)} />}
-            </div>
+            <table className="cmp-metrics">
+              <thead><tr><th /><th><span className="cmp-letter">A</span></th><th><span className="cmp-letter b">B</span></th><th>Change</th></tr></thead>
+              <tbody>
+                {data.evaluators.map((e) => <Metric key={e.id} label={e.name} tag={e.kind === 'decision' ? 'AI judge' : undefined} a={rate(e.a)} b={rate(e.b)} fmt={(v) => `${Math.round(v * 100)}%`} higherIsBetter />)}
+                <Metric label="Average time" a={data.a.avgMs} b={data.b.avgMs} fmt={ms} />
+                <Metric label="Tokens per answer" a={data.a.avgTokens} b={data.b.avgTokens} fmt={(v) => num(Math.round(v))} />
+                {(data.a.errors > 0 || data.b.errors > 0) && <Metric label="Errors" a={data.a.errors} b={data.b.errors} fmt={(v) => String(v)} />}
+              </tbody>
+            </table>
             {(data.a.pending > 0 || data.b.pending > 0) && <div className="cmp-pending"><span className="spin" /> The AI judge is still scoring {data.a.pending + data.b.pending} answers. This page updates by itself.</div>}
           </div>
 
@@ -172,8 +175,8 @@ function Answer({ side, t, flipped, other, onOpen }: { side: 'a' | 'b'; t: Trace
           const cls = s.status !== 'done' ? 'wait' : s.passed ? 'ok' : 'bad';
           return (
             <span key={s.evaluatorId} className={`cmp-score ${cls} ${moved ? 'moved' : ''}`} title={s.reason}>
+              {before && <em>{before.passed ? '✓' : '✕'} →</em>}
               {s.status === 'pending' ? <span className="spin" /> : s.status === 'done' ? (s.passed ? '✓' : '✕') : '…'} {s.name}
-              {before && <em>{before.passed ? ' was ✓' : ' was ✕'}</em>}
             </span>
           );
         })}
@@ -193,7 +196,7 @@ function Clamp({ text, lines = 2, className = '' }: { text: string; lines?: numb
   const long = text.length > lines * 90 || text.split('\n').length > lines;
   return (
     <div className={`clamp ${className} ${open ? 'open' : ''}`} style={open ? undefined : { WebkitLineClamp: lines }} onClick={(e) => long && (e.stopPropagation(), setOpen(!open))} title={long && !open ? 'Click to read all' : undefined}>
-      {text}
+      <Rich text={text} />
     </div>
   );
 }
@@ -207,15 +210,12 @@ function Metric({ label, tag, a, b, fmt, higherIsBetter }: { label: string; tag?
   const good = diff == null || Math.abs(diff) < 1e-9 ? null : higherIsBetter ? diff > 0 : diff < 0;
   const rel = diff != null && a ? Math.round((diff / a) * 100) : null;
   return (
-    <div className="cmp-metric">
-      <div className="cmp-metric-label">{label}{tag && <span className="tag">{tag}</span>}</div>
-      <div className="cmp-metric-values">
-        <span className="side-a-text">{a == null ? '—' : fmt(a)}</span>
-        <span className="faint">→</span>
-        <span className="side-b-text">{b == null ? '—' : fmt(b)}</span>
-        {good != null && <span className={`cmp-delta ${good ? 'up' : 'down'}`}>{higherIsBetter ? `${diff! > 0 ? '+' : '−'}${Math.round(Math.abs(diff!) * 100)} pts` : `${rel! > 0 ? '+' : '−'}${Math.abs(rel!)}%`}</span>}
-      </div>
-    </div>
+    <tr>
+      <td className="cmp-metric-label">{label}{tag && <span className="tag">{tag}</span>}</td>
+      <td className="num">{a == null ? '—' : fmt(a)}</td>
+      <td className="num">{b == null ? '—' : fmt(b)}</td>
+      <td className="num">{good == null ? <span className="faint">—</span> : <span className={`cmp-delta ${good ? 'up' : 'down'}`}>{higherIsBetter ? `${diff! > 0 ? '+' : '−'}${Math.round(Math.abs(diff!) * 100)} pts` : `${rel! > 0 ? '+' : '−'}${Math.abs(rel!)}%`}</span>}</td>
+    </tr>
   );
 }
 

@@ -37,11 +37,11 @@ export function DatasetDetailPage() {
   return (
     <Page
       crumb={<Link className="crumb" to="/datasets"><Icon.back size={14} /> Datasets</Link>}
-      title={<span className="mono" style={{ fontSize: 26, fontFamily: 'inherit' }}>{d.name}</span>}
+      title={d.name}
       subtitle={d.description || undefined}
       actions={<>
-        <button className="btn" onClick={() => setHowTo(true)}><Icon.play /> Run experiment</button>
-        <button className="btn danger" onClick={async () => { if (confirm(`Delete “${d.name}” and its runs?`)) { await api(`/datasets/${id}`, { method: 'DELETE' }); nav('/datasets'); } }}><Icon.trash /></button>
+        <button className={`btn ${d.items.length ? 'primary' : ''}`} disabled={!d.items.length} title={d.items.length ? undefined : 'Add rows first'} onClick={() => setHowTo(true)}><Icon.play /> Run experiment</button>
+        <button className="btn ghost danger icon-btn" aria-label="Delete dataset" title="Delete dataset" onClick={async () => { if (confirm(`Delete “${d.name}” and its runs?`)) { await api(`/datasets/${id}`, { method: 'DELETE' }); nav('/datasets'); } }}><Icon.trash /></button>
       </>}
     >
       <div className="row" style={{ marginBottom: 12 }}>
@@ -54,7 +54,7 @@ export function DatasetDetailPage() {
         <div className="spacer" />
         {tab === 'items' && <>
           <button className="btn" onClick={() => setImporting(true)}>Paste CSV or JSON</button>
-          <button className="btn primary" onClick={addRow}><Icon.plus /> Add row</button>
+          <button className="btn" onClick={addRow}><Icon.plus /> Add row</button>
         </>}
       </div>
 

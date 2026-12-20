@@ -31,7 +31,7 @@ export function ToolsEditor({ tools, types, onChange }: { tools: ItemTool[]; typ
             <span className="mono tool-name">{t.name || 'newTool'}</span>
             <span className="faint tool-sum">{summary(t)}</span>
             <div className="spacer" />
-            <button className="btn ghost sm" aria-label="Remove tool" onClick={(e) => (e.stopPropagation(), onChange(tools.filter((_, j) => j !== i)))}><Icon.trash /></button>
+            <button className="btn ghost sm quiet" aria-label="Remove tool" title="Remove tool" onClick={(e) => (e.stopPropagation(), onChange(tools.filter((_, j) => j !== i)))}><Icon.trash /></button>
           </div>
           {open === i && <ToolBody tool={t} types={types} onChange={(x) => set(i, x)} />}
         </div>
@@ -87,7 +87,7 @@ function ToolBody({ tool, types, onChange }: { tool: ItemTool; types: FieldType[
                 </label>
                 {c.input === null && <span className="faint" style={{ fontSize: 12.5, marginLeft: 8 }}>Off: answers any input</span>}
                 <div className="spacer" />
-                <button className="btn ghost sm" aria-label="Remove answer" onClick={() => onChange({ ...t, calls: t.calls.filter((_, j) => j !== i) })}><Icon.trash /></button>
+                <button className="btn ghost sm quiet" aria-label="Remove answer" title="Remove answer" onClick={() => onChange({ ...t, calls: t.calls.filter((_, j) => j !== i) })}><Icon.trash /></button>
               </div>
               {c.input !== null && (
                 t.input.length

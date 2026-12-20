@@ -1,6 +1,7 @@
 import { ReactNode, useEffect } from 'react';
 
-export function Modal({ title, subtitle, onClose, children, footer, wide }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/** A dialog: title (and an optional control on its right), a body that scrolls, and a footer that stays put. */
+export function Modal({ title, subtitle, onClose, children, footer, wide, aside }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; aside?: ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);
@@ -10,8 +11,11 @@ export function Modal({ title, subtitle, onClose, children, footer, wide }: { ti
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
         <div className="modal-head">
-          <h2>{title}</h2>
-          {subtitle && <p>{subtitle}</p>}
+          <div style={{ minWidth: 0 }}>
+            <h2>{title}</h2>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          {aside && <div className="modal-aside">{aside}</div>}
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
@@ -19,4 +23,3 @@ export function Modal({ title, subtitle, onClose, children, footer, wide }: { ti
     </div>
   );
 }
-

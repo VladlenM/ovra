@@ -44,7 +44,7 @@ export function EvaluatorsPage() {
       ) : (
         <div className="card" style={{ overflow: 'hidden' }}>
           <table className="table">
-            <thead><tr><th>Evaluator</th><th style={{ width: '24%' }}>Evaluates</th><th style={{ width: '22%' }}>Results</th><th style={{ width: 60 }}>On</th><th style={{ width: 150 }} /></tr></thead>
+            <thead><tr><th>Evaluator</th><th style={{ width: 240 }}>Evaluates</th><th style={{ width: 190 }}>Results</th><th style={{ width: 64 }}>On</th><th style={{ width: 160 }} /></tr></thead>
             <tbody>
               {list.data?.map((e) => (
                 <tr key={e.id} style={{ opacity: e.enabled ? 1 : 0.5 }}>
@@ -53,8 +53,8 @@ export function EvaluatorsPage() {
                     <div className="muted ev-summary">{e.kind === 'decision' ? `“${e.config.question}”` : `${typeOf(e.type)?.label ?? e.type}${summary(e)}`}</div>
                   </td>
                   <td className="ev-targets">
-                    {e.live && <div>Incoming · {e.target || 'all agents'}</div>}
-                    {e.datasets.map((id) => <div key={id}>Dataset · {dsName(id)}</div>)}
+                    {e.live && <div className="ev-target"><span className="ev-target-kind">Live</span><span className="clip-1">{e.target || 'all agents'}</span></div>}
+                    {e.datasets.map((id) => <div key={id} className="ev-target"><span className="ev-target-kind">Dataset</span><span className="clip-1">{dsName(id)}</span></div>)}
                     {!e.live && !e.datasets.length && <span className="faint">Nothing selected</span>}
                   </td>
                   <td>

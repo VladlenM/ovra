@@ -107,7 +107,7 @@ function ValueEditor({ node, value, onChange, ctx }: { node: SchemaNode; value: 
             <div key={i} className="vf-item">
               <div className="vf-item-head">
                 <span>Item {i + 1}</span>
-                <button className="btn ghost sm" aria-label="Remove item" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange(list.filter((_, j) => j !== i), true)}><Icon.trash /></button>
+                <button className="btn ghost sm quiet" aria-label="Remove item" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange(list.filter((_, j) => j !== i), true)}><Icon.trash /></button>
               </div>
               <ValueEditor node={of} value={item} onChange={(x, now) => setItem(i, x, now)} ctx={ctx} />
             </div>
