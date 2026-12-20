@@ -8,7 +8,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.141",
     "ai": "^7.1.15",
-    "zod": "^3.25.0",
+    "zod": "^4.6.7",
     "ovra-ai-sdk": "*"
   }
 }

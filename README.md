@@ -126,8 +126,10 @@ await generateText({ model, prompt, telemetry: { functionId: 'support-bot' } });
 | `OVRA_API_KEY … looks like a model provider key` | Your OpenAI (or other) key was put where Ovra's key goes. Ovra's key starts with `ov_`. Keep the provider key in your app as `OPENAI_API_KEY`. |
 | `address already in use` / port 4600 busy | Another program uses the port. Put `PORT=4700` in Ovra's `.env` (copy `.env.example` to `.env` first), then run `npm run connect` again so your app gets the new address. |
 | `Ovra is not running` from `npm run connect` | Start Ovra first (`npm run dev` in the other window), then run the command again. |
-| No traces appear | Check that `register()` runs before the first AI call, that your app's `.env` is loaded, and that `ai` is version 7 (`npm ls ai` in your app). A short script that exits right away should call `await flush()` from `ovra` at the end. |
+| No traces appear | Check that `register()` runs before the first AI call, that your app's `.env` is loaded, and that `ai` is version 7 (`npm ls ai` in your app). A short script that exits right away should call `await flush()` from `ovra-ai-sdk` at the end. |
 | `node: bad option: --env-file` or a syntax error | Your Node.js is too old. Install the LTS version from nodejs.org (step 1). |
+| `Found another Vite dev process` or the page shows nothing | An earlier `npm run dev` is still running. Press **Ctrl + C** in that window, or stop it with `lsof -ti :5173 -ti :4600 \| xargs kill`, then run `npm run dev` again. |
+| `database disk image is malformed` | The database file was damaged, usually by another program writing to it while Ovra ran. Stop Ovra and put a copy from `data/backups` (see `npm run backup` below) in place of `data/ovra.db`. Never edit `data/ovra.db` with other tools while Ovra runs. |
 
 ### Run it with Docker instead
 
@@ -140,6 +142,8 @@ docker compose up -d
 Ovra runs at http://localhost:4600 and keeps its data in a Docker volume (`ovra-data`). `docker compose down` stops it (data is kept); `git pull && docker compose up -d --build` updates it; `docker exec ovra npm run demo` adds example data. To connect an app, follow steps 4 and 5 (step 4 needs Node.js in the `ovra` folder for `npm install` and `npm run connect`), or copy the key from **Settings** into your app by hand. For a real server with HTTPS and a password, see [Deploy to a server](#deploy-to-a-server).
 
 For a single production-style process without Docker: `npm run build && npm start` (http://localhost:4600).
+
+**Backups.** `npm run backup` writes a consistent copy of the database to `data/backups/` while Ovra keeps running. Keep `data/secret.key` with it if you use the AI judge.
 
 ### Connecting by hand
 
@@ -162,7 +166,7 @@ await runExperiment('support-faq', (input, ctx) =>
 );
 ```
 
-`runExperiment` asks Ovra for the dataset, runs your function once per row (4 at a time), and tags each trace with its row. Evaluators that compare against the expected answer use that link. Open the dataset's **Runs** tab to compare runs.
+`runExperiment` asks Ovra for the dataset, runs your function once per row (4 at a time), and tags each trace with its row, so evaluators can compare each answer with that row's expected answer. A run is scored by the evaluators that have this dataset ticked under **Evaluate → Dataset runs**. Open the dataset's **Runs** tab to see runs and compare two of them.
 
 ![A run](docs/run.png)
 
@@ -228,7 +232,7 @@ The key is encrypted with AES-256-GCM before it is stored and is never sent back
 
 ## Compare two runs
 
-On a dataset’s **Runs** tab, tick two runs and press **Compare** (or **Compare last two**). Ovra answers one question first, “what did B change?”, and then shows only what you need to check it:
+On a dataset’s **Runs** tab, tick two runs and press **Compare selected** (or **Compare last two**; on a run’s page, **Compare with another run**). The older run is A, the newer B, and ⇄ swaps them. Ovra answers one question first, “what did B change?”, and then shows only what you need to check it:
 
 - a one-line verdict, like **“B fixed 2 answers and broke 1”**, with pass rate per evaluator, time and tokens, A → B;
 - the rows whose result moved (**Worse** first, then **Better**), each with both answers side by side and the checks that flipped outlined (“was ✓”);
@@ -308,8 +312,9 @@ On the server, in `ovra/deploy`:
 
 ```bash
 git pull && docker compose up -d --build      # update to the latest version (data is kept)
-docker compose exec ovra npm run backup        # copy of the database into /data/backups (secret.key is in /data too)
+docker compose exec ovra npm run backup        # copy of the database into /data/backups
 docker compose cp ovra:/data/backups ./backups # bring the backups out of Docker
+docker compose cp ovra:/data/secret.key ./backups/ # the key that decrypts the AI judge's OpenAI key
 docker compose logs -f ovra                    # see what Ovra is doing
 docker compose down                            # stop (data is kept)
 ```
@@ -343,11 +348,13 @@ Every setting is checked when Ovra starts. A wrong value stops it with a message
 your app ──(AI SDK 7 + @ai-sdk/otel)──► OTLP/HTTP JSON ──► /v1/traces
                                                              │
                                       spans ─► SQLite ─► trace summary ─► evaluators ─► scores
+                                                                              │
+                                                               AI judge queue ─► OpenAI (Decision evaluators)
                                                              │
                                                 React UI ◄── /api
 ```
 
-AI SDK 7 emits spans that follow the OpenTelemetry GenAI conventions (`invoke_agent`, `chat`, `execute_tool`, with `gen_ai.input.messages`, `gen_ai.output.messages`, token usage and so on). Ovra stores the spans, builds one summary row per trace, and scores it when the root span arrives.
+AI SDK 7 emits spans that follow the OpenTelemetry GenAI conventions (`invoke_agent`, `chat`, `execute_tool`, with `gen_ai.input.messages`, `gen_ai.output.messages`, token usage and so on). Ovra stores the spans, builds one summary row per trace, and scores it when the root span arrives. Output checks score right away; Decision evaluators go through a small queue (two calls at a time) to the AI judge. Each (trace, evaluator) pair gets one score row, claimed before the judge is called, so nothing is judged twice.
 
 ## Architecture
 
@@ -361,14 +368,15 @@ apps/
       app.module.ts     wires the feature modules together
       config.ts         settings from the environment
       database/         DatabaseModule (global): node:sqlite + schema
-      common/           cross-cutting code: ApiKeyGuard, UI password, id helper
+      common/           cross-cutting code: ApiKeyGuard, UI password, secret encryption, id helper
       modules/
         ingest/         POST /v1/traces: OTLP/JSON parser → spans
         traces/         trace summaries, list and detail
-        evaluators/     checks registry, CRUD, ScoringService
+        evaluators/     output checks, AI judge (queue + transcript), ScoringService
         datasets/       datasets and their rows
-        runs/           experiment runs (+ POST /v1/runs for the SDK)
+        runs/           experiment runs, comparing two runs (+ POST /v1/runs for the SDK)
         api-keys/       keys for apps that send data
+        settings/       AI judge settings (key stored encrypted)
         overview/       dashboard and sidebar numbers
   web/                  React + Vite (feature-based, Bulletproof React style)
     src/
@@ -377,9 +385,9 @@ apps/
         dashboard/      welcome, setup guide, 7-day stats
         traces/         list, detail, GenAI span helpers
         datasets/       list, editor, import, runs table
-        runs/           run detail
+        runs/           run detail, compare two runs
         evaluators/     list and editor
-        settings/       API keys and connect guide
+        settings/       API keys, AI judge, connect guide
       components/       shared UI (ui/, icons, StatCard, ConnectSteps)
       lib/              api client, formatting
       styles/           global CSS (light and dark)
@@ -395,7 +403,7 @@ Each server module follows the usual NestJS pattern: a `*.controller.ts` for HTT
 
 ## What it is not
 
-Ovra is deliberately small. Compared with platforms like Langfuse or Braintrust it has no LLM-as-judge, no prompt management, no user accounts or teams, no cost tracking, and SQLite is not built for millions of traces a day. If you need those, use one of them. If you want to see what your agent did and catch regressions before you ship, this might be enough.
+Ovra is deliberately small. Compared with platforms like Langfuse or Braintrust it has no prompt management, no user accounts or teams (one password for the UI), no cost tracking, its AI judge answers yes/no questions with OpenAI only, and SQLite is not built for millions of traces a day. If you need those, use one of them. If you want to see what your agent did and catch regressions before you ship, this might be enough.
 
 ## License
 
