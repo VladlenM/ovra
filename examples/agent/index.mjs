@@ -7,8 +7,13 @@
 import { register, runExperiment, flush } from '@ovra/ai-sdk';
 import { generateText, tool, isStepCount } from 'ai';
 import { z } from 'zod';
+import { existsSync } from 'node:fs';
 
-const url = process.env.OVRA_URL ?? 'http://localhost:4600';
+// Read ovra/.env (same file the server uses) when running from the repo.
+const envFile = new URL('../../.env', import.meta.url);
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+const url = process.env.OVRA_URL ?? `http://localhost:${process.env.PORT || 4600}`;
 
 // No key given? Running next to a local Ovra, so borrow the first key it has.
 let apiKey = process.env.OVRA_API_KEY;

@@ -7,3 +7,4 @@ export * from './Segmented';
 export * from './Checks';
 export * from './PassBar';
 export * from './Cell';
+export * from './EnvBlock';

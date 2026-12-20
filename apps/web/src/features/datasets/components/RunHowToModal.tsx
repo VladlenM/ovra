@@ -1,4 +1,3 @@
-import { origin } from '@/components/ConnectSteps';
 import { Code, Modal } from '@/components/ui';
 
 export function RunHowToModal({ name, onClose }: { name: string; onClose: () => void }) {
@@ -8,7 +7,7 @@ export function RunHowToModal({ name, onClose }: { name: string; onClose: () => 
       <Code>{`import { register, runExperiment } from '@ovra/ai-sdk';
 import { generateText } from 'ai';
 
-register({ url: '${origin()}', apiKey: process.env.OVRA_API_KEY });
+register(); // OVRA_URL and OVRA_API_KEY from .env
 
 await runExperiment('${name}', (input, ctx) =>
   generateText({ model, prompt: input, ...ctx }),

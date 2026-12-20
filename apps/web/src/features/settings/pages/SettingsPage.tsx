@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ConnectSteps } from '@/components/ConnectSteps';
 import { api, useData } from '@/lib/api-client';
+import { maskKey } from '@/lib/mask';
 import { ago } from '@/lib/format';
 import { Icon } from '@/components/icons';
 import { Page, toast } from '@/components/ui';
@@ -8,7 +9,8 @@ import { Page, toast } from '@/components/ui';
 export function SettingsPage() {
   const keys = useData<any[]>('/keys');
   const [reveal, setReveal] = useState<string | null>(null);
-  const first = keys.data?.[0]?.key ?? 'ov_your_key';
+  const overview = useData<any>('/overview');
+  const first = overview.data?.firstKey ?? keys.data?.[0]?.key ?? 'ov_your_key';
 
   const create = async () => {
     const name = prompt('Name this key (for example “production” or “laptop”)');
@@ -34,7 +36,7 @@ export function SettingsPage() {
                 <td style={{ fontWeight: 550 }}>{k.name}</td>
                 <td>
                   <button className="btn ghost sm mono" onClick={() => (navigator.clipboard.writeText(k.key), toast('Key copied'))}>
-                    {reveal === k.id ? k.key : `${k.key.slice(0, 7)}••••••••${k.key.slice(-4)}`}
+                    {reveal === k.id ? k.key : maskKey(k.key)}
                   </button>
                 </td>
                 <td className="muted">{k.lastUsedAt ? ago(k.lastUsedAt) : 'Never'}</td>

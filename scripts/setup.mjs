@@ -1,6 +1,6 @@
 // Runs before `npm run dev` / `npm start`: checks Node and dependencies, builds what's missing.
 import { execSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { copyFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,11 @@ if (major < 22 || (major === 22 && minor < 13)) {
   console.error('  Install it from https://nodejs.org or with `nvm install 22`, then run `npm run dev` again.');
   console.error('  Or skip Node entirely: `docker compose up -d`.\n');
   process.exit(1);
+}
+
+if (!existsSync(join(root, '.env')) && existsSync(join(root, '.env.example'))) {
+  copyFileSync(join(root, '.env.example'), join(root, '.env'));
+  console.log('\n  Created .env from .env.example. Edit it to change the port or pin an API key.');
 }
 
 if (!existsSync(join(root, 'node_modules', '@nestjs', 'core'))) {

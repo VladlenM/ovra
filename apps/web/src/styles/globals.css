@@ -290,3 +290,7 @@ tr:hover .row-actions { opacity: 1; }
 .legend { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--text-2); }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .chart-bar.zero { background: var(--line-strong); }
+.code.env { padding-top: 10px; }
+.env-bar { display: flex; align-items: center; gap: 6px; margin: 0 -6px 8px 0; }
+.env-file { color: #8e8e93; font-size: 12px; }
+.code .copy.static { position: static; }

@@ -61,12 +61,21 @@ For a production-style single process on :4600 use `npm start` instead of `npm r
 npm install /path/to/ovra/packages/ai-sdk
 ```
 
+Put the URL and key in your app's `.env` (the dashboard shows both; the key stays masked on screen and **Copy** copies the real one):
+
+```bash
+OVRA_URL=http://localhost:4600
+OVRA_API_KEY=ov_...
+```
+
 ```ts
 // instrumentation.ts — run once at startup
 import { register } from '@ovra/ai-sdk';
 
-register({ url: 'http://localhost:4600', apiKey: process.env.OVRA_API_KEY });
+register(); // reads OVRA_URL and OVRA_API_KEY from the environment
 ```
+
+Node 22 loads `.env` with `node --env-file=.env`; Next.js and Vite read it on their own.
 
 That's it. AI SDK 7 calls are traced from now on. Give calls a name so you can filter and target evaluators:
 
@@ -121,7 +130,7 @@ Ovra is one container (one Node process) plus one SQLite file. Anything that can
 - **Render, Railway, Fly.io.** Deploy the Dockerfile and attach a persistent disk at `/data`.
 - **Google Cloud Run.** Works with the Dockerfile, but its filesystem is not persistent. Mount a volume (Cloud Storage FUSE or Filestore) at `/data`, keep it to one instance, or use a platform with a real disk.
 
-Settings: `PORT` (default 4600), `OVRA_DB` (default `/data/ovra.db` in Docker). To use another port, change the left side of `ports` in `docker-compose.yml`, for example `"8080:4600"`.
+Settings: `PORT` (default 4600), `OVRA_DB` (default `/data/ovra.db` in Docker), `OVRA_API_KEY` (optional: use this exact key instead of a generated one, so your app and Ovra can share it through one `.env`). To use another port, change the left side of `ports` in `docker-compose.yml`, for example `"8080:4600"`.
 
 **Security note.** The web UI has no login. It is meant for your machine or a private network. If you expose it to the internet, put it behind something that asks for a password (an auth proxy, Cloudflare Access, Tailscale). The ingest endpoint always requires an API key.
 
