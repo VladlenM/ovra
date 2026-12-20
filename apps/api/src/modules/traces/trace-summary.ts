@@ -76,7 +76,14 @@ export function summarize(traceId: string, spans: FlatSpan[]): TraceSummary {
   for (const [k, v] of Object.entries(ra)) {
     if (k.startsWith('ai.settings.context.')) context[k.slice('ai.settings.context.'.length)] = v;
   }
-  const errorSpan = spans.find((s) => s.status === 2);
+  // A tool that failed is part of the story the agent can recover from (it got the error and went on),
+  // so it doesn't fail the trace; the agent itself or a model call failing does.
+  const byId = new Map(spans.map((s) => [s.spanId, s]));
+  const inTool = (s: (typeof spans)[number]) => {
+    for (let p: (typeof spans)[number] | undefined = s; p; p = p.parentId ? byId.get(p.parentId) : undefined) if (p.operation === 'execute_tool') return true;
+    return false;
+  };
+  const errorSpan = root.status === 2 ? root : spans.find((s) => s.status === 2 && !inTool(s));
   const start = Math.min(...spans.map((s) => s.startMs));
   const end = Math.max(...spans.map((s) => s.endMs));
 

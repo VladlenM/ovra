@@ -11,7 +11,7 @@ export class TracesService implements OnModuleInit {
   constructor(private readonly db: DatabaseService, private readonly scoring: ScoringService) {}
 
   /** Summary fixes that need old rows recomputed. Bump when trace-summary.ts changes what it counts. */
-  private static readonly SUMMARY_VERSION = 2;
+  private static readonly SUMMARY_VERSION = 3;
 
   onModuleInit() {
     const { user_version } = this.db.one('PRAGMA user_version') as { user_version: number };
