@@ -1,35 +1,70 @@
+<p align="center">
+  <a href="https://github.com/VladlenM/ovra"><img src="https://raw.githubusercontent.com/VladlenM/ovra/main/docs/banner.png" alt="Ovra: see, test and score what your AI SDK app does" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/ovra-ai-sdk"><img src="https://img.shields.io/npm/v/ovra-ai-sdk?color=0a84ff&label=npm" alt="npm version"></a>
+  <a href="https://github.com/VladlenM/ovra"><img src="https://img.shields.io/github/stars/VladlenM/ovra?style=flat&color=bf5af2" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/AI%20SDK-7-000?logo=vercel" alt="Vercel AI SDK 7">
+  <img src="https://img.shields.io/badge/license-MIT-30d158" alt="MIT license">
+</p>
+
 # ovra-ai-sdk
 
-Send [Vercel AI SDK 7](https://ai-sdk.dev) traces to [Ovra](https://github.com/VladlenM/ovra), a small self-hosted place to see, test and score what your AI app does, and run your code against Ovra datasets.
+**One line to trace your [Vercel AI SDK 7](https://ai-sdk.dev) app in [Ovra](https://github.com/VladlenM/ovra)**: a tiny, self-hosted place to see every model call and tool call, score the answers, and test prompt changes against datasets. No cloud, no account: Ovra runs on your machine or your server with one command.
+
+```ts
+import { register } from 'ovra-ai-sdk';
+
+register(); // every generateText, streamText, agent and tool call is now traced
+```
+
+## Why
+
+- 🔍 **See what really happened.** Each call as a conversation and a timeline: messages, tool calls, tokens, latency, errors.
+- ✅ **Score every answer.** Simple checks (contains, JSON, length, tool used, matches expected, response time, token budget) run on live traffic. No model calls, no extra cost.
+- 🧪 **Change prompts without guessing.** Keep datasets of real questions, run your code over them, compare runs side by side.
+- 🪶 **Small on purpose.** One process, one SQLite file. No ClickHouse, Postgres or Redis.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/VladlenM/ovra/main/docs/trace.png" alt="A trace in Ovra" width="100%">
+</p>
+
+## Quick start
+
+**1. Run Ovra** (one time, needs Node.js 22.13+ or Docker):
+
+```bash
+git clone https://github.com/VladlenM/ovra.git && cd ovra
+npm install && npm run dev        # or: docker compose up -d
+```
+
+**2. Add the package to your app:**
 
 ```bash
 npm install ovra-ai-sdk
 ```
 
-Put the address of your Ovra and its API key in your app's `.env` (Ovra shows both on its **Connect & keys** page):
+**3. Put the address and key in your app's `.env`** (Ovra shows both on its **Connect & keys** page):
 
 ```bash
 OVRA_URL=http://localhost:4600
 OVRA_API_KEY=ov_...
 ```
 
-Call `register()` once when your app starts, before the first AI call:
+**4. Call `register()` once at startup**, before the first AI call. Done.
 
-```ts
-import { register } from 'ovra-ai-sdk';
-
-register(); // reads OVRA_URL and OVRA_API_KEY
-```
-
-Every `generateText`, `streamText`, agent step and tool call now shows up in Ovra. Name your calls to filter them and target evaluators:
+Give calls a name to filter them and target evaluators:
 
 ```ts
 await generateText({ model, prompt, telemetry: { functionId: 'support-bot' } });
 ```
 
-**Next.js:** call it from `instrumentation.ts`:
+<details>
+<summary><b>Next.js</b></summary>
 
 ```ts
+// instrumentation.ts (next to package.json)
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     (await import('ovra-ai-sdk')).register();
@@ -37,7 +72,12 @@ export async function register() {
 }
 ```
 
+If Next.js complains about the package, add `serverExternalPackages: ['ovra-ai-sdk']` to `next.config`.
+</details>
+
 ## Experiments
+
+Run your code over a dataset and compare the results:
 
 ```ts
 import { register, runExperiment } from 'ovra-ai-sdk';
@@ -48,15 +88,29 @@ await runExperiment('support-faq', (input, ctx) =>
   generateText({ model, prompt: input, ...ctx }),
   { name: 'Shorter system prompt' },
 );
+// [ovra] Shorter system prompt: 20/20 items ran → http://localhost:4600/runs/run_…
 ```
 
-Ovra sends the dataset rows, your function runs once per row (4 at a time), and each trace is linked to its row through `ctx`. Compare runs in Ovra. Datasets with a schema hand you parsed objects: `runExperiment<{ message: string }>(...)`.
+Each row runs once (4 at a time) and its trace is linked to the row through `ctx`, so evaluators can compare the answer with the expected one. Datasets with a schema hand you typed objects:
+
+```ts
+await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) =>
+  generateText({ model, prompt: input.message, ...ctx }));
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/VladlenM/ovra/main/docs/run.png" alt="An experiment run in Ovra" width="100%">
+</p>
 
 ## API
 
-- `register({ url?, apiKey? })`: starts sending traces. Defaults to `OVRA_URL` (or `http://localhost:4600`) and `OVRA_API_KEY`.
-- `flush()`: sends spans still in memory. Call it at the end of short scripts.
-- `shutdown()`: flushes and stops.
-- `runExperiment(dataset, task, { name?, concurrency? })`: runs `task` over a dataset and records a run.
+| | |
+|---|---|
+| `register({ url?, apiKey? })` | Starts sending traces. Defaults to `OVRA_URL` (or `http://localhost:4600`) and `OVRA_API_KEY`. |
+| `flush()` | Sends spans still in memory. Call it at the end of short scripts. |
+| `shutdown()` | Flushes and stops. |
+| `runExperiment(dataset, task, { name?, concurrency? })` | Runs `task` over a dataset and records a run. |
 
-Needs Node.js 20+ and `ai` 7. MIT license.
+Built on the official [`@ai-sdk/otel`](https://www.npmjs.com/package/@ai-sdk/otel) integration and OpenTelemetry. Already have your own OpenTelemetry setup? Point any OTLP/HTTP JSON exporter at `POST /v1/traces` with `Authorization: Bearer <key>`.
+
+Needs Node.js 20+ and `ai` 7. [MIT](https://github.com/VladlenM/ovra/blob/main/LICENSE) · [GitHub](https://github.com/VladlenM/ovra) · [Issues](https://github.com/VladlenM/ovra/issues)

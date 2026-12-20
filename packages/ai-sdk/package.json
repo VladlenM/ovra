@@ -1,17 +1,23 @@
 {
   "name": "ovra-ai-sdk",
-  "version": "0.1.0",
-  "description": "Send Vercel AI SDK 7 traces to Ovra, a small self-hosted tracing and evals tool, and run dataset experiments.",
+  "version": "0.1.1",
+  "description": "One line to trace your Vercel AI SDK 7 app in Ovra: tiny self-hosted traces, evals and datasets.",
   "keywords": [
     "ai",
     "ai-sdk",
     "vercel-ai-sdk",
-    "opentelemetry",
+    "vercel",
+    "llm",
     "tracing",
     "observability",
     "evals",
-    "llm",
-    "langfuse-alternative"
+    "evaluation",
+    "opentelemetry",
+    "otel",
+    "agents",
+    "prompt-testing",
+    "langfuse-alternative",
+    "self-hosted"
   ],
   "homepage": "https://github.com/VladlenM/ovra#readme",
   "repository": {

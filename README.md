@@ -1,3 +1,12 @@
+<p align="center"><img src="docs/banner.png" alt="Ovra: see, test and score what your AI SDK app does" width="100%"></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/ovra-ai-sdk"><img src="https://img.shields.io/npm/v/ovra-ai-sdk?color=0a84ff&label=ovra-ai-sdk" alt="npm"></a>
+  <img src="https://img.shields.io/badge/AI%20SDK-7-000?logo=vercel" alt="Vercel AI SDK 7">
+  <img src="https://img.shields.io/badge/self--hosted-one%20command-bf5af2" alt="self-hosted">
+  <img src="https://img.shields.io/badge/license-MIT-30d158" alt="MIT">
+</p>
+
 # Ovra
 
 **A small, self-hosted place to see, test and score what your AI app does.**
