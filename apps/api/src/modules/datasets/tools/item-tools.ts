@@ -133,15 +133,15 @@ export function toolsFromTrace(spans: SpanRow[]): ItemTool[] {
   return names.map((name) => {
     const d = defs.get(name);
     const recorded = calls.get(name) ?? [];
-    // One call: answer any input with it. Several: each answer only for the input it was recorded with.
-    const several = new Set(recorded.map((c) => JSON.stringify(c.input))).size > 1;
+    // Each answer is kept for the input it was recorded with. A run that calls the tool differently gets
+    // "no recorded answer" (and the run says the replay went off the recording) instead of another call's data.
     return {
       name,
       description: String(d?.description ?? ''),
       input: d ? jsonSchemaToFields(d.inputSchema ?? d.parameters) : inferFields(recorded[0]?.input),
       output: inferFields(recorded.find((c) => c.output && typeof c.output === 'object')?.output),
       mock: recorded.length > 0,
-      calls: recorded.map((c) => ({ input: several && c.input && typeof c.input === 'object' ? c.input : null, output: c.output })),
+      calls: recorded.map((c) => ({ input: c.input && typeof c.input === 'object' && !Array.isArray(c.input) ? c.input : null, output: c.output })),
     };
   });
 }

@@ -43,7 +43,7 @@ export class RunsService {
       id: r.id, name: r.name, datasetId: r.datasetId, createdAt: r.createdAt, finishedAt: r.finished_at ?? null,
       mode: r.mode ?? 'script', status: r.status ?? 'done', note: r.note ?? null,
       // What produced the answers: the endpoint, or the prompt and model. (Never anything secret.)
-      config: r.mode === 'app' ? { url: config.url, concurrency: config.concurrency } : r.mode === 'prompt' ? { model: config.model, system: config.system, template: config.template } : {},
+      config: r.mode === 'app' ? { url: config.url, concurrency: config.concurrency } : r.mode === 'prompt' ? { model: config.model, system: config.system, template: config.template, useTools: config.useTools !== false } : {},
       progress: this.progress(r.id),
     };
   }
@@ -64,6 +64,13 @@ export class RunsService {
     // The run before this one: the page answers “did this change make things better?” without a click.
     const prev = this.db.one('SELECT r.id, r.name FROM runs r WHERE r.dataset_id = ? AND r.created_at < ? AND EXISTS (SELECT 1 FROM traces t WHERE t.run_id = r.id) ORDER BY r.created_at DESC LIMIT 1', run.datasetId, run.createdAt);
     const ds = this.db.one('SELECT name FROM datasets WHERE id = ?', run.datasetId);
+    // Tool calls a prompt run had no recorded answer for: the replay went somewhere the row doesn't cover.
+    const unanswered = new Map<string, string[]>(
+      this.db.all(
+        `SELECT t.item_id, group_concat(json_extract(s.attributes, '$."gen_ai.tool.name"'), '\u0001') AS names FROM spans s JOIN traces t ON t.trace_id = s.trace_id
+         WHERE t.run_id = ? AND s.operation = 'execute_tool' AND json_extract(s.attributes, '$."ovra.mock"') = 'none' GROUP BY t.item_id`, runId,
+      ).map((r) => [r.item_id, String(r.names ?? '').split('\u0001').filter(Boolean)]),
+    );
     return {
       ...this.head(run),
       dataset: ds?.name ?? '',
@@ -72,6 +79,7 @@ export class RunsService {
       rows: this.datasets.items(run.datasetId).map((i) => ({
         itemId: i.id, input: i.input, expected: i.expected, trace: byItem.get(i.id) ?? null,
         state: rowState.get(i.id)?.status ?? null, error: rowState.get(i.id)?.error ?? null,
+        unanswered: unanswered.get(i.id) ?? [],
       })),
     };
   }

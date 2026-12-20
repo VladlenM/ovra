@@ -132,7 +132,16 @@ function answerCell(row: any) {
   if (row.state === 'error' && !row.trace) return <span className="row-error">{row.error}</span>;
   if (!row.trace) return <span className="faint">Not run</span>;
   if (row.trace.status === 'error') return <span className="row-error">{row.trace.error ?? row.error ?? 'Error'}</span>;
-  return <div className="clamp" style={{ WebkitLineClamp: 4 }}>{row.trace.output}</div>;
+  return (
+    <>
+      <div className="clamp" style={{ WebkitLineClamp: 4 }}>{row.trace.output}</div>
+      {!!row.unanswered?.length && (
+        <div className="row-warn" title="The model called a tool with an input this row has no answer for. Add one on the row's Tools tab.">
+          No recorded answer for {[...new Set(row.unanswered)].join(', ')}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** What produced the answers, so a run can be understood (and repeated) months later. */
@@ -140,7 +149,7 @@ function RunSource({ run }: { run: any }) {
   const c = run.config ?? {};
   return (
     <details className="card card-pad run-source">
-      <summary>{run.mode === 'app' ? <>Endpoint <span className="mono">{c.url}</span></> : <>Prompt · <span className="mono">{c.model}</span></>}</summary>
+      <summary>{run.mode === 'app' ? <>Endpoint <span className="mono">{c.url}</span></> : <>Prompt · <span className="mono">{c.model}</span><span className="faint"> · {c.useTools === false ? 'row tools off' : 'tool calls answered from row tools'}</span></>}</summary>
       {run.mode === 'prompt' && (
         <div className="run-source-body">
           {c.system && <><div className="label">System prompt</div><pre>{c.system}</pre></>}

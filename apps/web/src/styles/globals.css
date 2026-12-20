@@ -538,6 +538,7 @@ kbd { font: 600 11px var(--mono); border: 1px solid var(--line-strong); border-b
 .run-source-body { margin-top: 10px; }
 .run-source pre { white-space: pre-wrap; font: 12.5px/1.5 var(--mono); background: var(--fill); padding: 10px 12px; border-radius: 9px; margin: 4px 0 10px; }
 .row-error { color: var(--red); font-size: 13px; }
+.row-warn { margin-top: 6px; color: var(--orange, #b25e00); font-size: 12px; }
 .fake-input { border: 1px solid var(--line); }
 
 /* dataset rows & row window */
