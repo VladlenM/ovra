@@ -1,6 +1,6 @@
 # ovra
 
-Send [Vercel AI SDK 7](https://ai-sdk.dev) traces to [Ovra](https://github.com/), a small self-hosted place to see, test and score what your AI app does, and run your code against Ovra datasets.
+Send [Vercel AI SDK 7](https://ai-sdk.dev) traces to [Ovra](https://github.com/VladlenM/ovra), a small self-hosted place to see, test and score what your AI app does, and run your code against Ovra datasets.
 
 ```bash
 npm install ovra

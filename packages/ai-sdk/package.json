@@ -13,7 +13,14 @@
     "llm",
     "langfuse-alternative"
   ],
-  "author": "Vlad Makhn",
+  "homepage": "https://github.com/VladlenM/ovra#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VladlenM/ovra.git",
+    "directory": "packages/ai-sdk"
+  },
+  "bugs": "https://github.com/VladlenM/ovra/issues",
+  "author": "VladlenM",
   "license": "MIT",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

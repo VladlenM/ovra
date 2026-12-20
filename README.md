@@ -33,7 +33,7 @@ If you see `v22.13.0` or higher (for example `v24.1.0`), go on. If you see an ol
 ### 2. Download Ovra
 
 ```bash
-git clone https://github.com/<you>/ovra.git
+git clone https://github.com/VladlenM/ovra.git
 cd ovra
 ```
 
@@ -224,7 +224,7 @@ curl -fsSL https://get.docker.com | sh
 ### 3. Download and configure Ovra
 
 ```bash
-git clone https://github.com/<you>/ovra.git
+git clone https://github.com/VladlenM/ovra.git
 cd ovra/deploy
 cp .env.example .env
 echo "ov_$(openssl rand -hex 24)"     # prints a new API key: copy it
