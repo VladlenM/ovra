@@ -4,7 +4,7 @@
 //
 // Without OPENAI_API_KEY it uses a scripted mock model, so you can try
 // Ovra with no account and no cost.
-import { register, runExperiment, flush } from '@ovra/ai-sdk';
+import { register, runExperiment, flush } from 'ovra';
 import { generateText, tool, isStepCount } from 'ai';
 import { z } from 'zod';
 import { existsSync } from 'node:fs';

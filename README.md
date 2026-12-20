@@ -71,7 +71,8 @@ Replace `/path/to/your-app` with the folder of your app, the one that has its `p
 
 This one command:
 
-- installs the small `@ovra/ai-sdk` package into your app,
+- installs the small `ovra` package into your app (from npm; or, if it isn't published there yet, as a file in your app's `vendor` folder: commit that file, your server installs the package from it),
+- checks that Ovra accepts the key,
 - adds two lines to your app's `.env` file: `OVRA_URL` (where Ovra runs) and `OVRA_API_KEY` (the key your app uses to send traces to Ovra). Ovra created the key for you; you can also see it on the **Connect & keys** page.
 
 It changes nothing else in your app. It ends with "One step left".
@@ -83,7 +84,7 @@ Call `register()` once when your app starts, **before** any AI call.
 **A Node.js script or server** (for example `index.js`): put this at the very top of the file that starts your app:
 
 ```js
-import { register } from '@ovra/ai-sdk';
+import { register } from 'ovra';
 register();
 ```
 
@@ -94,13 +95,13 @@ and start the app with its `.env` loaded: `node --env-file=.env index.js`. If yo
 ```ts
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const ovra = await import('@ovra/ai-sdk');
+    const ovra = await import('ovra');
     ovra.register();
   }
 }
 ```
 
-Next.js reads `.env` on its own. If it complains about the package, add `serverExternalPackages: ['@ovra/ai-sdk']` to `next.config`.
+Next.js reads `.env` on its own. If it complains about the package, add `serverExternalPackages: ['ovra']` to `next.config`.
 
 Now use your app as usual. Each AI call shows up on the **Traces** page within a few seconds. To tell your features apart, give calls a name:
 
@@ -116,7 +117,7 @@ await generateText({ model, prompt, telemetry: { functionId: 'support-bot' } });
 | `OVRA_API_KEY … looks like a model provider key` | Your OpenAI (or other) key was put where Ovra's key goes. Ovra's key starts with `ov_`. Keep the provider key in your app as `OPENAI_API_KEY`. |
 | `address already in use` / port 4600 busy | Another program uses the port. Put `PORT=4700` in Ovra's `.env` (copy `.env.example` to `.env` first), then run `npm run connect` again so your app gets the new address. |
 | `Ovra is not running` from `npm run connect` | Start Ovra first (`npm run dev` in the other window), then run the command again. |
-| No traces appear | Check that `register()` runs before the first AI call, that your app's `.env` is loaded, and that `ai` is version 7 (`npm ls ai` in your app). A short script that exits right away should call `await flush()` from `@ovra/ai-sdk` at the end. |
+| No traces appear | Check that `register()` runs before the first AI call, that your app's `.env` is loaded, and that `ai` is version 7 (`npm ls ai` in your app). A short script that exits right away should call `await flush()` from `ovra` at the end. |
 | `node: bad option: --env-file` or a syntax error | Your Node.js is too old. Install the LTS version from nodejs.org (step 1). |
 
 ### Run it with Docker instead
@@ -127,13 +128,13 @@ If you prefer [Docker](https://www.docker.com/products/docker-desktop/) and don'
 docker compose up -d
 ```
 
-Ovra runs at http://localhost:4600 and keeps its data in a Docker volume (`ovra-data`). `docker compose down` stops it (data is kept); `git pull && docker compose up -d --build` updates it; `docker exec ovra npm run demo` adds example data. To connect an app, follow steps 4 and 5 (step 4 needs Node.js in the `ovra` folder for `npm install` and `npm run connect`), or copy the key from **Connect & keys** into your app by hand.
+Ovra runs at http://localhost:4600 and keeps its data in a Docker volume (`ovra-data`). `docker compose down` stops it (data is kept); `git pull && docker compose up -d --build` updates it; `docker exec ovra npm run demo` adds example data. To connect an app, follow steps 4 and 5 (step 4 needs Node.js in the `ovra` folder for `npm install` and `npm run connect`), or copy the key from **Connect & keys** into your app by hand. For a real server with HTTPS and a password, see [Deploy to a server](#deploy-to-a-server).
 
 For a single production-style process without Docker: `npm run build && npm start` (http://localhost:4600).
 
 ### Connecting by hand
 
-`npm run connect` does three things you can also do yourself: build the package (`npm run build -w packages/ai-sdk`), install it into your app (`npm install /path/to/ovra/packages/ai-sdk`), and put `OVRA_URL` and `OVRA_API_KEY` into your app's `.env` (the dashboard shows both; the key is masked on screen, and **Copy** copies the real one).
+`npm run connect` does three things you can also do yourself: install the package into your app (`npm install ovra`, or `npm pack` in `packages/ai-sdk` and install the `.tgz` file if it isn't on npm yet), and put `OVRA_URL` and `OVRA_API_KEY` into your app's `.env` (the dashboard shows both; the key is masked on screen, and **Copy** copies the real one).
 
 Under the hood `register()` sets up OpenTelemetry with the official [`@ai-sdk/otel`](https://www.npmjs.com/package/@ai-sdk/otel) integration and an OTLP/HTTP exporter. If you already have your own OpenTelemetry setup, skip the package and point any OTLP/HTTP **JSON** exporter at `POST /v1/traces` with `Authorization: Bearer <key>`.
 
@@ -142,7 +143,7 @@ Under the hood `register()` sets up OpenTelemetry with the official [`@ai-sdk/ot
 ## Run an experiment
 
 ```ts
-import { register, runExperiment } from '@ovra/ai-sdk';
+import { register, runExperiment } from 'ovra';
 
 register();
 
@@ -201,18 +202,105 @@ Each evaluator can target one agent (`functionId`) or all of them, and can score
 
 ![New evaluator](docs/evaluator.png)
 
-## Hosting
+## Deploy to a server
 
-Ovra is one container (one Node process) plus one SQLite file. Anything that can run a Docker container and keep a volume between restarts will do.
+So far Ovra ran on your computer. To trace an app that runs in production, put Ovra on a server your app can reach. You need:
 
-- **Your laptop.** `docker compose up -d`, done.
-- **A small VPS** (Hetzner, DigitalOcean, Lightsail). Run it with `pm2` or systemd behind Caddy or Nginx for HTTPS.
-- **Render, Railway, Fly.io.** Deploy the Dockerfile and attach a persistent disk at `/data`.
-- **Google Cloud Run.** Works with the Dockerfile, but its filesystem is not persistent. Mount a volume (Cloud Storage FUSE or Filestore) at `/data`, keep it to one instance, or use a platform with a real disk.
+- a small Linux server (Ubuntu, 2 GB RAM is plenty) from Hetzner, DigitalOcean, Lightsail or similar,
+- a domain or subdomain for it, for example `ovra.example.com`.
 
-Settings: `PORT` (default 4600), `OVRA_DB` (default `/data/ovra.db` in Docker), `OVRA_API_KEY` (optional: use this exact key instead of a generated one, so your app and Ovra can share it through one `.env`). All settings are validated with zod when Ovra starts; a bad value stops it with a message naming the variable. To use another port, change the left side of `ports` in `docker-compose.yml`, for example `"8080:4600"`.
+### 1. Point the domain at the server
 
-**Security note.** The web UI has no login. It is meant for your machine or a private network. If you expose it to the internet, put it behind something that asks for a password (an auth proxy, Cloudflare Access, Tailscale). The ingest endpoint always requires an API key.
+In your domain's DNS settings, add an **A record**: name `ovra` (or whatever you like), value: the server's IP address. It can take a few minutes to start working.
+
+### 2. Install Docker on the server
+
+Connect to the server (your provider shows the command, usually `ssh root@<server IP>`), then:
+
+```bash
+curl -fsSL https://get.docker.com | sh
+```
+
+### 3. Download and configure Ovra
+
+```bash
+git clone https://github.com/<you>/ovra.git
+cd ovra/deploy
+cp .env.example .env
+echo "ov_$(openssl rand -hex 24)"     # prints a new API key: copy it
+nano .env
+```
+
+In the editor fill in three lines, then save with **Ctrl + O**, **Enter**, and exit with **Ctrl + X**:
+
+```bash
+OVRA_DOMAIN=ovra.example.com      # your domain, without https://
+OVRA_API_KEY=ov_...               # the key you just printed
+OVRA_UI_PASSWORD=...              # a password for the web UI, at least 8 characters
+```
+
+### 4. Start it
+
+```bash
+docker compose up -d --build
+```
+
+The first start takes a few minutes. Then open `https://ovra.example.com`: the browser asks for a user name (`ovra`) and your password. HTTPS is set up automatically by [Caddy](https://caddyserver.com), which this setup runs next to Ovra.
+
+Only ports 80 and 443 are open to the world; Ovra itself sits behind Caddy. Apps send traces with the API key, never with the UI password.
+
+### 5. Connect your production app
+
+On **your computer**, in the `ovra` folder:
+
+```bash
+npm run connect -- /path/to/your-app --url https://ovra.example.com --key ov_... --env .env.production
+```
+
+It installs the package, checks that the server accepts the key, and writes `OVRA_URL` and `OVRA_API_KEY` into `.env.production` of your app. Use the file your app reads in production, or leave `--env` out to write `.env`.
+
+Where your app is hosted (Vercel, Railway, Render, your own server), set the same two **environment variables** in its settings:
+
+```bash
+OVRA_URL=https://ovra.example.com
+OVRA_API_KEY=ov_...
+```
+
+`register()` from step 5 of Getting started is all the code you need. Deploy, use your app, and traces appear in Ovra.
+
+### Updating, backups, logs
+
+On the server, in `ovra/deploy`:
+
+```bash
+git pull && docker compose up -d --build      # update to the latest version (data is kept)
+docker compose exec ovra npm run backup        # copy of the database into /data/backups
+docker compose cp ovra:/data/backups ./backups # bring the backups out of Docker
+docker compose logs -f ovra                    # see what Ovra is doing
+docker compose down                            # stop (data is kept)
+```
+
+### Other platforms
+
+Ovra is one Docker container with one SQLite file, so any host that runs a Dockerfile and keeps a disk works:
+
+- **Railway**: new project from your GitHub fork of `ovra` (it finds the Dockerfile), add a **volume** mounted at `/data`, set the variables `OVRA_API_KEY` and `OVRA_UI_PASSWORD`, and generate a public domain in the service's networking settings.
+- **Render**: new **Web Service** from the repo with the Docker runtime, add a **disk** mounted at `/data` (disks need a paid instance), set the same two variables, and use `/health` as the health check path.
+- **Fly.io**: `fly launch` from the repo, a volume mounted at `/data`, and the two variables as secrets.
+
+Without a persistent disk at `/data`, every restart starts with an empty Ovra. HTTPS comes from the platform, so Caddy is not needed there.
+
+### All settings
+
+| Variable | What it does |
+|---|---|
+| `PORT` | Port Ovra listens on. Default `4600`. Platforms like Railway and Render set it for you. |
+| `OVRA_API_KEY` | The key apps use to send traces (`ov_` + at least 16 characters). Empty: Ovra creates one. Set it on servers so the key never changes. |
+| `OVRA_UI_PASSWORD` | Asks for a password before the web UI (at least 8 characters). Empty: no password, fine on your own computer. |
+| `OVRA_UI_USER` | User name for that password. Default `ovra`. |
+| `OVRA_DB` | Where the SQLite file lives. Default `./data/ovra.db`, in Docker `/data/ovra.db`. |
+
+Every setting is checked when Ovra starts. A wrong value stops it with a message that names the variable and says what to fix. `GET /health` is always open, for uptime checks.
 
 ## How it works
 
@@ -238,7 +326,7 @@ apps/
       app.module.ts     wires the feature modules together
       config.ts         settings from the environment
       database/         DatabaseModule (global): node:sqlite + schema
-      common/           cross-cutting code: ApiKeyGuard, id helper
+      common/           cross-cutting code: ApiKeyGuard, UI password, id helper
       modules/
         ingest/         POST /v1/traces: OTLP/JSON parser → spans
         traces/         trace summaries, list and detail
@@ -261,9 +349,11 @@ apps/
       lib/              api client, formatting
       styles/           global CSS (light and dark)
 packages/
-  ai-sdk/               @ovra/ai-sdk: register() and runExperiment()
+  ai-sdk/               the `ovra` npm package: register() and runExperiment()
 examples/
   agent/                demo support agent
+scripts/                npm run connect, npm run backup
+deploy/                 docker compose + Caddy for a server with HTTPS
 ```
 
 Each server module follows the usual NestJS pattern: a `*.controller.ts` for HTTP, a `*.service.ts` for logic, and a `*.module.ts` that declares what it needs and exports. Dependencies only point one way: `ingest → traces → evaluators`, `runs → traces + datasets`. In the web app, features never import from each other; shared pieces live in `components/` and `lib/`, and imports use the `@/` alias.

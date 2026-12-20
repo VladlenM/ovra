@@ -1,0 +1,45 @@
+# Ovra on a server, with HTTPS.
+#   cp .env.example .env   # fill in your domain, key and password
+#   docker compose up -d --build
+#
+# Caddy gets a free HTTPS certificate for OVRA_DOMAIN and forwards traffic to Ovra.
+# Ovra itself is not published on any port: everything goes through Caddy.
+services:
+  ovra:
+    build: ..
+    image: ovra:latest
+    container_name: ovra
+    restart: unless-stopped
+    volumes:
+      - ovra-data:/data
+    environment:
+      - OVRA_API_KEY=${OVRA_API_KEY:?Set OVRA_API_KEY in deploy/.env}
+      - OVRA_UI_PASSWORD=${OVRA_UI_PASSWORD:?Set OVRA_UI_PASSWORD in deploy/.env}
+      - OVRA_UI_USER=${OVRA_UI_USER:-ovra}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4600/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    container_name: ovra-caddy
+    restart: unless-stopped
+    depends_on:
+      - ovra
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - OVRA_DOMAIN=${OVRA_DOMAIN:?Set OVRA_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  ovra-data:
+  caddy-data:
+  caddy-config:

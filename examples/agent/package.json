@@ -2,11 +2,13 @@
   "name": "ovra-example-agent",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node --no-warnings index.mjs" },
+  "scripts": {
+    "start": "node --no-warnings index.mjs"
+  },
   "dependencies": {
-    "@ovra/ai-sdk": "*",
     "@ai-sdk/openai": "^4.0.141",
     "ai": "^7.1.15",
-    "zod": "^3.25.0"
+    "zod": "^3.25.0",
+    "ovra": "*"
   }
 }

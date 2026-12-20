@@ -1,0 +1,5 @@
+# HTTPS for Ovra. Caddy requests and renews the certificate on its own.
+{$OVRA_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy ovra:4600
+}

@@ -13,7 +13,7 @@ const PROVIDER_KEY = /^(sk-|sk_|AIza|gsk_|xai-|pplx-|r8_|hf_)/;
 
 /** Never print a secret back in full. */
 const shown = (name: string, value: string) =>
-  name.endsWith('_KEY') && value.length > 8 ? `${value.slice(0, 6)}… (${value.length} characters)` : value;
+  (name.endsWith('_KEY') || name.endsWith('_PASSWORD')) && value.length > 0 ? `${name.endsWith('_PASSWORD') ? '' : value.slice(0, 6)}… (${value.length} characters)` : value;
 
 /** `KEY=` in .env means "not set", not "empty string". */
 const optional = <T extends z.ZodTypeAny>(schema: T) =>
@@ -37,6 +37,8 @@ const EnvSchema = z.object({
       })
       .regex(/^ov_[A-Za-z0-9_-]{16,}$/, 'must start with "ov_" followed by at least 16 letters, digits, "_" or "-", or be left empty so Ovra creates one'),
   ),
+  OVRA_UI_USER: optional(z.string().regex(/^[^:\s]+$/, 'must be one word without ":"')).default('ovra'),
+  OVRA_UI_PASSWORD: optional(z.string().min(8, 'must be at least 8 characters, or left empty to turn the password off')),
   OVRA_DB: optional(z.string().min(1)),
   OVRA_WEB: optional(z.string().min(1)),
 });
@@ -62,5 +64,7 @@ export const config = {
   webDir: resolve(env.OVRA_WEB ?? join(__dirname, '../../web/dist')),
   /** Optional: a fixed API key, so apps and containers can share it through the environment. */
   apiKey: env.OVRA_API_KEY ?? null,
+  /** Optional: a password for the web UI and its /api (for servers). Ingest (/v1) always uses API keys. */
+  ui: env.OVRA_UI_PASSWORD ? { user: env.OVRA_UI_USER, password: env.OVRA_UI_PASSWORD } : null,
   dev: process.argv.includes('--dev'),
 };

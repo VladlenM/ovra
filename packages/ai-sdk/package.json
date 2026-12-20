@@ -1,17 +1,53 @@
 {
-  "name": "@ovra/ai-sdk",
+  "name": "ovra",
   "version": "0.1.0",
-  "description": "Send Vercel AI SDK 7 traces to Ovra and run dataset experiments.",
+  "description": "Send Vercel AI SDK 7 traces to Ovra, a small self-hosted tracing and evals tool, and run dataset experiments.",
+  "keywords": [
+    "ai",
+    "ai-sdk",
+    "vercel-ai-sdk",
+    "opentelemetry",
+    "tracing",
+    "observability",
+    "evals",
+    "llm",
+    "langfuse-alternative"
+  ],
+  "author": "Vlad Makhn",
+  "license": "MIT",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist"],
-  "scripts": { "build": "tsc -p tsconfig.json" },
-  "peerDependencies": { "ai": ">=7.0.0" },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "ai": ">=7.0.0"
+  },
   "dependencies": {
     "@ai-sdk/otel": "^1.0.206",
-    "@opentelemetry/exporter-trace-otlp-http": "*",
-    "@opentelemetry/sdk-node": "*"
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
+    "@opentelemetry/sdk-node": "^0.303.0"
   },
-  "devDependencies": { "ai": "^7.1.15", "typescript": "^5.7.0", "@types/node": "^22.10.0" },
-  "license": "MIT"
+  "devDependencies": {
+    "ai": "^7.1.15",
+    "typescript": "^5.7.0",
+    "@types/node": "^22.10.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

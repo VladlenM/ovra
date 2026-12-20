@@ -1,5 +1,5 @@
 {
-  "name": "ovra",
+  "name": "ovra-workspace",
   "private": true,
   "version": "0.1.0",
   "description": "A small, self-hosted place to see, test and score what your AI app does.",
@@ -17,7 +17,8 @@
     "build": "npm run build -w packages/ai-sdk && npm run build -w apps/web && npm run build -w apps/api",
     "start": "npm run start -w apps/api",
     "demo": "npm run build -w packages/ai-sdk && npm run start -w examples/agent",
-    "connect": "node scripts/connect.mjs"
+    "connect": "node scripts/connect.mjs",
+    "backup": "node --no-warnings scripts/backup.mjs"
   },
   "license": "MIT",
   "devDependencies": {
