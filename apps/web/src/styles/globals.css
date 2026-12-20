@@ -539,3 +539,34 @@ kbd { font: 600 11px var(--mono); border: 1px solid var(--line-strong); border-b
 .run-source pre { white-space: pre-wrap; font: 12.5px/1.5 var(--mono); background: var(--fill); padding: 10px 12px; border-radius: 9px; margin: 4px 0 10px; }
 .row-error { color: var(--red); font-size: 13px; }
 .fake-input { border: 1px solid var(--line); }
+
+/* dataset rows & row window */
+.rows-table td { vertical-align: top; }
+.row-badges { text-align: right; white-space: nowrap; }
+.row-badges .badge { margin-left: 4px; }
+.item-tab { margin-top: 16px; min-height: 280px; }
+.json-box { font-size: 12.5px; }
+.tools-intro { font-size: 13px; margin: 0 0 12px; }
+.tools { display: grid; gap: 10px; }
+.tool-card { border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
+.tool-card.open { border-color: var(--accent); }
+.tool-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+.tool-head:hover { background: var(--fill); }
+.tool-head .chev { color: var(--text-3); transition: transform .15s; flex: none; }
+.tool-card.open .chev { transform: rotate(90deg); }
+.tool-name { font-weight: 650; font-size: 13.5px; }
+.tool-sum { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-body { padding: 4px 14px 14px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-top: 10px; }
+@media (max-width: 860px) { .tool-grid { grid-template-columns: 1fr; } }
+.tool-grid .field { margin: 0; }
+.mock-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); }
+.calls { display: grid; gap: 10px; }
+.call { border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); padding: 10px 12px; }
+.call-head { display: flex; align-items: center; font-size: 13px; margin-bottom: 6px; }
+.call-head input { accent-color: var(--accent); }
+.tools-toggle { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.tools-toggle input { margin-top: 3px; accent-color: var(--accent); }
+.tools-toggle b { display: block; font-size: 13.5px; }
+.tools-toggle span { display: block; font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+.tools-toggle.off { opacity: .65; cursor: default; }

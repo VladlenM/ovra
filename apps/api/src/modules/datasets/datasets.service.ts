@@ -2,9 +2,10 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { newId } from '../../common/utils/id';
 import { DatabaseService } from '../../database/database.service';
 import { assertValidFields, normalize, toZodCode, validateValue } from './schema/dataset-schema';
+import { assertValidTools, toolsFromTrace } from './tools/item-tools';
 import { FIELD_TYPES, SchemaField } from './schema/field-types';
 
-export type ItemInput = { input: unknown; expected?: unknown; notes?: string };
+export type ItemInput = { input: unknown; expected?: unknown; notes?: string; tools?: unknown };
 
 @Injectable()
 export class DatasetsService {
@@ -45,7 +46,7 @@ export class DatasetsService {
         ...validateValue(input, i.input).map((e) => `Input ${e}`),
         ...(i.expected ? validateValue(output, i.expected).map((e) => `Expected ${e}`) : []),
       ];
-      return { id: i.id, input: i.input, expected: i.expected, notes: i.notes, sourceTraceId: i.source_trace_id, errors };
+      return { id: i.id, input: i.input, expected: i.expected, notes: i.notes, sourceTraceId: i.source_trace_id, tools: JSON.parse(i.tools ?? '[]'), errors };
     });
     return {
       ...d,
@@ -96,7 +97,7 @@ export class DatasetsService {
   }
 
   items(datasetId: string) {
-    return this.db.all('SELECT id, input, expected, notes, source_trace_id, position FROM dataset_items WHERE dataset_id = ? ORDER BY position', datasetId);
+    return this.db.all('SELECT id, input, expected, notes, source_trace_id, position, tools FROM dataset_items WHERE dataset_id = ? ORDER BY position', datasetId);
   }
 
   /** Adds rows; or, with a trace id, turns that trace into a row (its answer becomes the expected answer). */
@@ -105,7 +106,9 @@ export class DatasetsService {
     if (fromTraceId) {
       const t = this.db.one('SELECT input, output FROM traces WHERE trace_id = ?', fromTraceId);
       if (!t) throw new NotFoundException('Trace not found.');
-      items = [{ input: t.input ?? '', expected: t.output ?? '' }];
+      // The row keeps the agent's tools and its real tool answers, so a prompt run can replay them.
+      const spans = this.db.all('SELECT span_id, parent_id, operation, start_ms, attributes FROM spans WHERE trace_id = ?', fromTraceId);
+      items = [{ input: t.input ?? '', expected: t.output ?? '', tools: toolsFromTrace(spans) }];
     }
     let pos = this.db.one('SELECT COALESCE(MAX(position), 0) AS p FROM dataset_items WHERE dataset_id = ?', datasetId).p;
     const created = this.db.transaction(() =>
@@ -114,9 +117,10 @@ export class DatasetsService {
         .map((i) => {
           const text = (v: unknown) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v));
           const row = { id: newId('item'), input: text(i.input), expected: text(i.expected), notes: text(i.notes) };
+          const tools = i.tools ? JSON.stringify(assertValidTools(i.tools)) : '[]';
           this.db.run(
-            'INSERT INTO dataset_items (id, dataset_id, input, expected, notes, source_trace_id, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            row.id, datasetId, row.input, row.expected, row.notes, fromTraceId ?? null, ++pos, Date.now(),
+            'INSERT INTO dataset_items (id, dataset_id, input, expected, notes, source_trace_id, position, created_at, tools) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            row.id, datasetId, row.input, row.expected, row.notes, fromTraceId ?? null, ++pos, Date.now(), tools,
           );
           return row;
         }),
@@ -126,8 +130,9 @@ export class DatasetsService {
 
   updateItem(id: string, input: Partial<ItemInput>) {
     for (const k of ['input', 'expected', 'notes'] as const) {
-      if (input[k] !== undefined) this.db.run(`UPDATE dataset_items SET ${k} = ? WHERE id = ?`, input[k], id);
+      if (input[k] !== undefined) this.db.run(`UPDATE dataset_items SET ${k} = ? WHERE id = ?`, typeof input[k] === 'string' ? input[k] : JSON.stringify(input[k]), id);
     }
+    if (input.tools !== undefined) this.db.run('UPDATE dataset_items SET tools = ? WHERE id = ?', JSON.stringify(assertValidTools(input.tools)), id);
   }
 
   removeItem(id: string) {

@@ -19,11 +19,11 @@ type Props = { fields: SchemaField[]; types: FieldType[]; onChange: (f: SchemaFi
  * You type a key and pick its type. Every object has its own “+ add key” under it,
  * and the + on any row puts a key inside that row (turning it into an object if needed).
  */
-export function FieldsEditor({ fields, types, onChange }: Props) {
+export function FieldsEditor({ fields, types, onChange, emptyText = 'No keys yet: rows are plain text.' }: Props & { emptyText?: string }) {
   return (
     <div className="tree">
       <div className="tree-brace">{'{'}</div>
-      <Keys fields={fields} types={types} onChange={onChange} empty="No keys yet: rows are plain text." />
+      <Keys fields={fields} types={types} onChange={onChange} empty={emptyText} />
       <div className="tree-brace">{'}'}</div>
     </div>
   );

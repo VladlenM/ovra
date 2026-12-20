@@ -5,7 +5,7 @@ import { Code, Modal, Segmented, toast } from '@/components/ui';
 
 type Mode = 'app' | 'prompt' | 'script';
 type Evaluator = { id: string; name: string; kind: 'decision' | 'check'; type: string; enabled: boolean; datasets: string[]; config: Record<string, any> };
-type Defaults = { mode?: 'app' | 'prompt'; app?: { url?: string; concurrency?: number }; prompt?: { model?: string; system?: string; template?: string } };
+type Defaults = { mode?: 'app' | 'prompt'; app?: { url?: string; concurrency?: number }; prompt?: { model?: string; system?: string; template?: string; useTools?: boolean } };
 type Ping = { ok: boolean; message: string } | null;
 
 const SOURCES: { mode: Mode; title: string; text: string; tag?: string }[] = [
@@ -18,9 +18,10 @@ const SOURCES: { mode: Mode; title: string; text: string; tag?: string }[] = [
  * One window to run a dataset: where the answers come from, and who scores them.
  * A run can't start without an evaluator, because a run nobody scores tells you nothing.
  */
-export function RunDialog({ dataset, rows, hasInputSchema, hasOutputSchema, inputFields, onClose }: {
+export function RunDialog({ dataset, rows, rowsWithTools = 0, hasInputSchema, hasOutputSchema, inputFields, onClose }: {
   dataset: { id: string; name: string };
   rows: number;
+  rowsWithTools?: number;
   hasInputSchema: boolean;
   hasOutputSchema: boolean;
   inputFields: string[];
@@ -38,6 +39,7 @@ export function RunDialog({ dataset, rows, hasInputSchema, hasOutputSchema, inpu
   const [model, setModel] = useState('');
   const [system, setSystem] = useState('');
   const [template, setTemplate] = useState('{{input}}');
+  const [useTools, setUseTools] = useState(true);
   const [chosen, setChosen] = useState<string[] | null>(null);
   const [ping, setPing] = useState<Ping>(null);
   const [pinging, setPinging] = useState(false);
@@ -54,6 +56,7 @@ export function RunDialog({ dataset, rows, hasInputSchema, hasOutputSchema, inpu
     if (d.prompt?.model) setModel(d.prompt.model);
     if (d.prompt?.system) setSystem(d.prompt.system);
     if (d.prompt?.template) setTemplate(d.prompt.template);
+    if (d.prompt?.useTools === false) setUseTools(false);
   }, [defaults.data]);
   useEffect(() => {
     if (judge.data && !model) setModel(judge.data.model);
@@ -82,7 +85,7 @@ export function RunDialog({ dataset, rows, hasInputSchema, hasOutputSchema, inpu
     try {
       const body = mode === 'app'
         ? { mode, name, app: { url, concurrency: Number(concurrency) }, evaluatorIds: chosen }
-        : { mode, name, prompt: { model, system, template }, evaluatorIds: chosen };
+        : { mode, name, prompt: { model, system, template, useTools }, evaluatorIds: chosen };
       const r = await api<{ id: string }>(`/datasets/${dataset.id}/runs`, { body });
       onClose();
       nav(`/runs/${r.id}`);
@@ -167,6 +170,15 @@ export const POST = experimentHandler((input, ctx) =>
             <textarea className="textarea mono" rows={2} value={template} onChange={(e) => setTemplate(e.target.value)} />
             <div className="chips">{vars.map((v) => <button key={v} className="chip-btn mono" onClick={() => setTemplate((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}${v}`)}>{v}</button>)}</div>
           </div>
+          <label className={`tools-toggle ${rowsWithTools ? '' : 'off'}`}>
+            <input type="checkbox" checked={useTools && rowsWithTools > 0} disabled={!rowsWithTools} onChange={(e) => setUseTools(e.target.checked)} />
+            <div>
+              <b>Answer tool calls from each row’s Tools</b>
+              <span>{rowsWithTools
+                ? `${rowsWithTools} of ${rows} ${rows === 1 ? 'row has' : 'rows have'} tools. The model can call them; Ovra replies with the row’s mocked answers, so you test the agent’s choices without running your code.`
+                : 'No row has tools yet. Rows added from a trace bring the agent’s tools; you can also add them in a row’s Tools tab.'}</span>
+            </div>
+          </label>
           {judge.data && !judge.data.hasKey && <div className="note">Prompt runs call OpenAI with the key from <Link to="/settings#judge">Settings</Link>. Add it first.</div>}
         </div>
       )}

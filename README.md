@@ -182,6 +182,8 @@ Open a dataset and press **Run experiment**. One window asks two things: where t
 
 - **A prompt.** Ovra calls OpenAI (the key from **Settings**) with a system prompt and a message you write in the dialog; `{{input}}` is the row, `{{input.field}}` a field of it. If the dataset has an output schema, answers come back as JSON that matches it. Good for comparing prompts or models without touching code.
 
+  **Agents too, with mocked tools.** A row can carry **tools**: each with its name (as in your code), a description, an input and output schema, and answers. With **Answer tool calls from each row’s Tools** ticked (the default), the model gets those tools and Ovra answers its calls from the row: the answer written for exactly that input, otherwise the one “for any input”, otherwise “no answer”. Nothing in your code runs, every call lands in the trace, and checks like *Uses a tool* and the AI judge see them. So you can rewrite an agent’s prompt and see whether it still picks the right tools in the right order. Rows added from a trace (**Add to dataset**) come with the agent’s real tools and real answers filled in.
+
 - **A script.** `runExperiment()` from your code, handy in CI:
 
   ```ts
@@ -199,6 +201,12 @@ Open a dataset and press **Run experiment**. One window asks two things: where t
 **Filling a dataset from a script.** `POST /v1/datasets/<name>/items` with `Authorization: Bearer <key>` adds rows (objects are stored as JSON) and creates the dataset if needed, so a script can save real inputs, for example today’s candidates for a news agent, and you run them later.
 
 ![A run](docs/run.png)
+
+### Dataset rows
+
+The rows list stays short: one line of input and expected answer each. Click a row to open it, with three tabs: **Content** (input and expected answer, as a form if the dataset has a schema), **Tools** (the tools and mocked answers above) and **Settings** (notes, where the row came from, delete). ‹ › move to the next row.
+
+![A row's tools](docs/row-tools.png)
 
 ### Dataset schemas
 

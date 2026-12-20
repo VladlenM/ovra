@@ -1,19 +1,21 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { generateText, Output } from 'ai';
+import { generateText, Output, stepCountIs, tool } from 'ai';
+import { z } from 'zod';
 import { signatureHeaders } from '../../common/crypto/signature';
 import { newId } from '../../common/utils/id';
 import { DatabaseService } from '../../database/database.service';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { DatasetsService } from '../datasets/datasets.service';
 import { buildZod } from '../datasets/schema/dataset-schema';
+import type { ItemTool } from '../datasets/tools/item-tools';
 import { openaiModel } from '../settings/openai';
 import { SettingsService } from '../settings/settings.service';
 import type { FlatSpan } from '../traces/span.types';
 import { TracesService } from '../traces/traces.service';
 
 export type AppConfig = { url: string; concurrency?: number };
-export type PromptConfig = { model?: string; system?: string; template?: string };
+export type PromptConfig = { model?: string; system?: string; template?: string; useTools?: boolean };
 export type StartInput = { mode: 'app' | 'prompt'; name?: string; app?: AppConfig; prompt?: PromptConfig; evaluatorIds?: string[] };
 
 const ROW_TIMEOUT_MS = 180_000;
@@ -79,7 +81,7 @@ export class RunnerService implements OnModuleInit {
     } else if (input.mode === 'prompt') {
       const template = String(input.prompt?.template ?? '').trim() || '{{input}}';
       if (!this.settings.judge().apiKey) throw new BadRequestException('Add an OpenAI key in Settings first. Prompt runs use it to call the model.');
-      config = { model: String(input.prompt?.model ?? '').trim() || this.settings.judge().model, system: String(input.prompt?.system ?? ''), template, concurrency: 4 };
+      config = { model: String(input.prompt?.model ?? '').trim() || this.settings.judge().model, system: String(input.prompt?.system ?? ''), template, useTools: input.prompt?.useTools !== false, concurrency: 4 };
     } else {
       throw new BadRequestException('Choose how to run: your app, or a prompt in Ovra.');
     }
@@ -209,21 +211,45 @@ export class RunnerService implements OnModuleInit {
     const user = render(config.template, row.input, schemas.input.length > 0);
     const started = Date.now();
     const structured = schemas.output.length > 0;
+    const rowTools: ItemTool[] = config.useTools !== false ? JSON.parse(row.tools ?? '[]') : [];
+    const calls = new Map<string, { name: string; input: unknown; output: unknown; mock: string; start: number; end: number }>();
+
+    // The row's tools, answered from its mocks: the model behaves like the agent, no real code runs.
+    const tools = Object.fromEntries(
+      rowTools.map((t) => [
+        t.name,
+        tool({
+          ...(t.description ? { description: t.description } : {}),
+          inputSchema: t.input.length ? buildZod(t.input) : z.object({}).passthrough(),
+          execute: async (args: unknown, opts: { toolCallId: string }) => {
+            const start = Date.now();
+            const { output, mock } = answerFromMocks(t, args);
+            calls.set(opts.toolCallId, { name: t.name, input: args, output, mock, start, end: Date.now() });
+            return output;
+          },
+        }),
+      ]),
+    );
+
     try {
       const r = await generateText({
         model: openaiModel(this.settings.judge(), config.model),
         ...(config.system.trim() ? { system: config.system } : {}),
         prompt: user,
+        ...(rowTools.length ? { tools, stopWhen: stepCountIs(12) } : {}),
         ...(structured ? { output: Output.object({ schema: buildZod(schemas.output) }) } : {}),
         maxRetries: 2,
         abortSignal: AbortSignal.timeout(ROW_TIMEOUT_MS),
       });
       const output = structured ? JSON.stringify(r.output, null, 2) : r.text;
-      this.recordTrace({ runId, itemId: row.id, name: ds.name, model: config.model, system: config.system, input: user, output, started, ended: Date.now(), usage: r.usage, source: 'prompt' });
+      this.recordTrace({
+        runId, itemId: row.id, name: ds.name, model: config.model, system: config.system, input: user, output, started, ended: Date.now(),
+        usage: r.totalUsage ?? r.usage, source: 'prompt', steps: r.steps, calls,
+      });
     } catch (e: any) {
       const status = e?.statusCode ?? e?.lastError?.statusCode;
       const msg = status === 401 ? 'OpenAI rejected the key (401). Check it in Settings.' : status === 404 ? `Model “${config.model}” was not found (404).` : status === 429 ? 'OpenAI rate limit or quota reached (429).' : String(e?.message ?? e).replace(/sk-[A-Za-z0-9_-]{8,}/g, 'sk-…');
-      this.recordTrace({ runId, itemId: row.id, name: ds.name, model: config.model, system: config.system, input: user, output: null, error: msg, started, ended: Date.now(), source: 'prompt' });
+      this.recordTrace({ runId, itemId: row.id, name: ds.name, model: config.model, system: config.system, input: user, output: null, error: msg, started, ended: Date.now(), source: 'prompt', calls });
       throw new Error(msg);
     }
   }
@@ -235,6 +261,7 @@ export class RunnerService implements OnModuleInit {
   private recordTrace(t: {
     runId: string; itemId: string; name: string; model: string | null; system?: string; input: string; output: string | null; error?: string;
     started: number; ended: number; usage?: { inputTokens?: number; outputTokens?: number }; source: 'app' | 'prompt';
+    steps?: any[]; calls?: Map<string, { name: string; input: unknown; output: unknown; mock: string; start: number; end: number }>;
   }) {
     const traceId = randomBytes(16).toString('hex');
     const attributes: Record<string, unknown> = {
@@ -247,19 +274,59 @@ export class RunnerService implements OnModuleInit {
     };
     if (t.model) attributes['gen_ai.request.model'] = t.model;
     if (t.system) attributes['gen_ai.system_instructions'] = JSON.stringify([{ type: 'text', content: t.system }]);
-    if (t.output != null) attributes['gen_ai.output.messages'] = JSON.stringify([{ role: 'assistant', parts: [{ type: 'text', content: t.output }] }]);
+    // What the model did, step by step: tool calls, the (mocked) answers, then its final text.
+    const messages: any[] = [];
+    for (const step of t.steps ?? []) {
+      if (!step.toolCalls?.length) continue;
+      messages.push({ role: 'assistant', parts: [
+        ...(step.text ? [{ type: 'text', content: step.text }] : []),
+        ...step.toolCalls.map((c: any) => ({ type: 'tool_call', id: c.toolCallId, name: c.toolName, arguments: c.input })),
+      ] });
+      messages.push({ role: 'tool', parts: (step.toolResults ?? []).map((res: any) => ({ type: 'tool_call_response', id: res.toolCallId, name: res.toolName, response: res.output })) });
+    }
+    if (t.output != null) messages.push({ role: 'assistant', parts: [{ type: 'text', content: t.output }] });
+    if (messages.length) attributes['gen_ai.output.messages'] = JSON.stringify(messages);
     if (t.usage?.inputTokens != null) attributes['gen_ai.usage.input_tokens'] = t.usage.inputTokens;
     if (t.usage?.outputTokens != null) attributes['gen_ai.usage.output_tokens'] = t.usage.outputTokens;
     const span: FlatSpan = {
       spanId: randomBytes(8).toString('hex'), traceId, parentId: null, name: `invoke_agent ${t.model ?? t.name}`, operation: 'invoke_agent',
       startMs: t.started, endMs: t.ended, status: t.error ? 2 : 0, statusMessage: t.error ?? null, attributes,
     };
-    this.traces.saveSpans([span]);
+    // One execute_tool span per call, so the trace page, "Uses a tool" checks and the judge see them.
+    const toolSpans: FlatSpan[] = [...(t.calls?.entries() ?? [])].map(([callId, c]) => ({
+      spanId: randomBytes(8).toString('hex'), traceId, parentId: span.spanId, name: `execute_tool ${c.name}`, operation: 'execute_tool',
+      startMs: c.start, endMs: Math.max(c.end, c.start + 1), status: c.mock === 'none' ? 2 : 0, statusMessage: c.mock === 'none' ? 'No mocked answer' : null,
+      attributes: {
+        'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': c.name, 'gen_ai.tool.call.id': callId,
+        'gen_ai.tool.call.arguments': JSON.stringify(c.input), 'gen_ai.tool.call.result': JSON.stringify(c.output), 'ovra.mock': c.mock,
+      },
+    }));
+    this.traces.saveSpans([span, ...toolSpans]);
     this.traces.refresh(traceId);
   }
 }
 
 // ---------- helpers ----------
+
+/** Canonical JSON (sorted keys), so {a,b} and {b,a} count as the same input. */
+function canon(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as any)[k])}`).join(',')}}`;
+  return JSON.stringify(v);
+}
+
+/**
+ * The answer a mocked tool gives: the one written for exactly this input, else the one for any input.
+ * Never invents an answer: without a match the model is told there is none.
+ */
+export function answerFromMocks(t: ItemTool, args: unknown): { output: unknown; mock: 'exact' | 'any' | 'none' } {
+  if (!t.mock) return { output: { error: `No answer: mocks are off for ${t.name} in this row.` }, mock: 'none' };
+  const exact = t.calls.find((c) => c.input && canon(c.input) === canon(args));
+  if (exact) return { output: exact.output, mock: 'exact' };
+  const any = t.calls.find((c) => !c.input);
+  if (any) return { output: any.output, mock: 'any' };
+  return { output: { error: `No recorded answer for ${t.name} with this input.` }, mock: 'none' };
+}
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number(n) || lo)));
 const str = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2));

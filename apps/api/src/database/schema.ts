@@ -130,5 +130,7 @@ export const MIGRATIONS: { table: string; column: string; sql: string; after?: s
   { table: 'runs', column: 'note', sql: 'ALTER TABLE runs ADD COLUMN note TEXT' },
   { table: 'runs', column: 'finished_at', sql: 'ALTER TABLE runs ADD COLUMN finished_at INTEGER' },
   // The last settings used to run this dataset, so "Run experiment" opens ready to go.
+  // Tools a row knows about (with recorded or written answers), for prompt runs that play an agent.
+  { table: 'dataset_items', column: 'tools', sql: "ALTER TABLE dataset_items ADD COLUMN tools TEXT NOT NULL DEFAULT '[]'" },
   { table: 'datasets', column: 'run_defaults', sql: "ALTER TABLE datasets ADD COLUMN run_defaults TEXT NOT NULL DEFAULT '{}'" },
 ];
