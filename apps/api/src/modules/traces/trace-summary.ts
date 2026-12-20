@@ -63,11 +63,13 @@ export function summarize(traceId: string, spans: FlatSpan[]): TraceSummary {
     .flatMap((m) => [...(m.parts ?? [])].reverse())
     .find((p) => p.type === 'text' && p.content)?.content;
 
+  // Every model call counts, including ones made by an agent that a tool started inside this trace.
+  // The root agent's own usage only covers its own calls, so it is the fallback, not the total.
   const sum = (key: string) => {
-    const own = ra[key];
-    if (typeof own === 'number') return own;
     const vals = chats.map((c) => c.attributes[key]).filter((v): v is number => typeof v === 'number');
-    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+    if (vals.length) return vals.reduce((a, b) => a + b, 0);
+    const own = ra[key];
+    return typeof own === 'number' ? own : null;
   };
 
   const context: Record<string, unknown> = {};

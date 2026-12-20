@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { Score, ScoringService } from '../evaluators/scoring.service';
 import type { FlatSpan } from './span.types';
@@ -7,8 +7,26 @@ import { summarize } from './trace-summary';
 export type TraceQuery = { search?: string; name?: string; status?: string; limit?: string; before?: string; scope?: string };
 
 @Injectable()
-export class TracesService {
+export class TracesService implements OnModuleInit {
   constructor(private readonly db: DatabaseService, private readonly scoring: ScoringService) {}
+
+  /** Summary fixes that need old rows recomputed. Bump when trace-summary.ts changes what it counts. */
+  private static readonly SUMMARY_VERSION = 2;
+
+  onModuleInit() {
+    const { user_version } = this.db.one('PRAGMA user_version') as { user_version: number };
+    if (user_version >= TracesService.SUMMARY_VERSION) return;
+    // v2: token totals include nested agents (an agent called from a tool).
+    this.db.transaction(() => {
+      for (const { trace_id } of this.db.all('SELECT trace_id FROM traces')) {
+        const spans = this.spansOf(trace_id);
+        if (!spans.length) continue;
+        const s = summarize(trace_id, spans);
+        this.db.run('UPDATE traces SET input_tokens = ?, output_tokens = ? WHERE trace_id = ?', s.inputTokens, s.outputTokens, trace_id);
+      }
+    });
+    this.db.run(`PRAGMA user_version = ${TracesService.SUMMARY_VERSION}`);
+  }
 
   /* ---------- writes (used by ingest) ---------- */
 
