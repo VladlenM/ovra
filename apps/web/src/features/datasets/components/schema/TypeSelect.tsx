@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldType } from '../../types';
 
 /** Searchable list of field types. Shows the zod each one becomes. */
-export function TypeSelect({ types, value, onChange }: { types: FieldType[]; value: string; onChange: (type: string) => void }) {
+export function TypeSelect({ types, value, onChange, compact }: { types: FieldType[]; value: string; onChange: (type: string) => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -39,10 +39,10 @@ export function TypeSelect({ types, value, onChange }: { types: FieldType[]; val
   };
 
   return (
-    <div className="type-select" ref={box}>
+    <div className={`type-select ${compact ? 'compact' : ''}`} ref={box}>
       <button type="button" className={`type-select-btn ${current ? '' : 'empty'}`} onClick={() => setOpen(!open)}>
         <span>{current ? current.label : 'Choose type'}</span>
-        {current && <code>{current.zod}</code>}
+        {current && !compact && <code>{current.zod}</code>}
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 10l5 5 5-5" /></svg>
       </button>
       {open && (

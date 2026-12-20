@@ -37,7 +37,7 @@ export function SchemaTab({ datasetId, input, output, onSaved }: { datasetId: st
             <div style={{ fontWeight: 650 }}>{side === 'inputSchema' ? 'Input' : 'Expected output'}</div>
             <p className="muted" style={{ margin: '4px 0 14px', fontSize: 13 }}>
               {side === 'inputSchema'
-                ? 'What each row sends to your app. Start with keys; pick Object or List to nest. Leave empty for plain text.'
+                ? 'What each row sends to your app. Type a key, pick its type. The + on a row puts a key inside it.'
                 : 'What a good answer looks like. Use the same schema with generateObject.'}
             </p>
             <FieldsEditor types={fieldTypes} fields={draft[side]} onChange={(f) => setDraft({ ...draft, [side]: f })} />

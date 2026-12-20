@@ -158,7 +158,7 @@ await runExperiment('support-faq', (input, ctx) =>
 
 ### Dataset schemas
 
-Rows are plain text by default. If your app takes structured input, open the dataset's **Schema** tab and add fields: type a key, pick its type from the searchable list (text, number, email, date, one of a list, JSON and a few more). Pick **Object** to put keys inside a key, or **List** and then the type of each item; nest them as deep as you need. Ovra writes the zod for you:
+Rows are plain text by default. If your app takes structured input, open the dataset's **Schema** tab and add fields: type a key, pick its type from the searchable list (text, number, email, date, one of a list, JSON and a few more). The editor looks like the object itself: every object has its own **+ add key** under it, and the **+** on any row puts a key inside that row. Pick **List** and then the type of each item for lists; nest as deep as you need. Ovra writes the zod for you:
 
 ```ts
 z.object({

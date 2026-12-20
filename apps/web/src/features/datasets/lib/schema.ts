@@ -4,7 +4,7 @@ import type { SchemaField, SchemaNode } from '../types';
 export function retype(node: SchemaNode, type: string): SchemaNode {
   const next: SchemaNode = { type };
   if (type === 'enum') next.options = node.options ?? [];
-  if (type === 'object') next.fields = node.fields ?? [{ name: '', type: 'string' }];
+  if (type === 'object') next.fields = node.fields ?? [];
   if (type === 'array') next.of = node.of ?? { type: 'string' };
   return next;
 }
