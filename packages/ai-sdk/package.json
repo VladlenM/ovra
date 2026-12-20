@@ -1,5 +1,5 @@
 {
-  "name": "ovra",
+  "name": "ovra-ai-sdk",
   "version": "0.1.0",
   "description": "Send Vercel AI SDK 7 traces to Ovra, a small self-hosted tracing and evals tool, and run dataset experiments.",
   "keywords": [

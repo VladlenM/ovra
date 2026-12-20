@@ -1,7 +1,7 @@
 // npm run connect -- <path to your app> [--url <Ovra address>] [--key <ov_ key>] [--env <file>]
 //
 // Connects an app built with the Vercel AI SDK 7 to Ovra:
-//   1. installs the `ovra` package into your app (from npm, or as a file inside your app, so deploys work too),
+//   1. installs the `ovra-ai-sdk` package into your app (from npm, or as a file inside your app, so deploys work too),
 //   2. checks that the address and key really work,
 //   3. writes OVRA_URL and OVRA_API_KEY into your app's .env (or the file you name).
 //
@@ -83,13 +83,13 @@ const run = (cmd) => execSync(cmd, { cwd: app, stdio: ['ignore', 'ignore', 'inhe
 
 let onNpm = null;
 try {
-  onNpm = execSync(`npm view ovra@${sdkVersion} version`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null;
+  onNpm = execSync(`npm view ovra-ai-sdk@${sdkVersion} version`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null;
 } catch {}
 
 try {
   if (onNpm) {
-    run(`${manager} ovra@^${sdkVersion}`);
-    say(`✓ Installed ovra ${onNpm} from npm`);
+    run(`${manager} ovra-ai-sdk@^${sdkVersion}`);
+    say(`✓ Installed ovra-ai-sdk ${onNpm} from npm`);
   } else {
     // Not on npm (yet): pack it into the app as a file, so it works on any machine and in deploys.
     execSync('npm run -s build -w packages/ai-sdk', { cwd: ROOT, stdio: 'inherit' });
@@ -98,11 +98,11 @@ try {
     const out = execSync(`npm pack --silent --pack-destination "${vendor}"`, { cwd: sdkDir }).toString().trim().split('\n').pop();
     const file = join(vendor, out);
     run(`${manager} "file:./${relative(app, file)}"`);
-    say(`✓ Installed ovra into your app from ${relative(app, file)}`);
-    say(`  Commit this file with your app: your server installs ovra from it.`);
+    say(`✓ Installed ovra-ai-sdk into your app from ${relative(app, file)}`);
+    say(`  Commit this file with your app: your server installs ovra-ai-sdk from it.`);
   }
 } catch {
-  stop(`Could not install the package. Inside your app, try:  ${manager} ovra`);
+  stop(`Could not install the package. Inside your app, try:  ${manager} ovra-ai-sdk`);
 }
 
 // ---- 4. .env ----
@@ -129,7 +129,7 @@ else if (!/(^|[^\d])7\.|latest|\*/.test(aiVersion)) say(`! Your app uses ai@${ai
 console.log(`
   One step left: call register() once when your app starts, before any AI call.
 
-      import { register } from 'ovra';
+      import { register } from 'ovra-ai-sdk';
       register();
 ${remote ? `
   Deploying? Set the same two variables in your hosting (Vercel, Railway, Render, your server):

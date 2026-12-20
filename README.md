@@ -71,7 +71,7 @@ Replace `/path/to/your-app` with the folder of your app, the one that has its `p
 
 This one command:
 
-- installs the small `ovra` package into your app (from npm; or, if it isn't published there yet, as a file in your app's `vendor` folder: commit that file, your server installs the package from it),
+- installs the small `ovra-ai-sdk` package into your app (from npm; or, if it isn't published there yet, as a file in your app's `vendor` folder: commit that file, your server installs the package from it),
 - checks that Ovra accepts the key,
 - adds two lines to your app's `.env` file: `OVRA_URL` (where Ovra runs) and `OVRA_API_KEY` (the key your app uses to send traces to Ovra). Ovra created the key for you; you can also see it on the **Connect & keys** page.
 
@@ -84,7 +84,7 @@ Call `register()` once when your app starts, **before** any AI call.
 **A Node.js script or server** (for example `index.js`): put this at the very top of the file that starts your app:
 
 ```js
-import { register } from 'ovra';
+import { register } from 'ovra-ai-sdk';
 register();
 ```
 
@@ -95,13 +95,13 @@ and start the app with its `.env` loaded: `node --env-file=.env index.js`. If yo
 ```ts
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const ovra = await import('ovra');
+    const ovra = await import('ovra-ai-sdk');
     ovra.register();
   }
 }
 ```
 
-Next.js reads `.env` on its own. If it complains about the package, add `serverExternalPackages: ['ovra']` to `next.config`.
+Next.js reads `.env` on its own. If it complains about the package, add `serverExternalPackages: ['ovra-ai-sdk']` to `next.config`.
 
 Now use your app as usual. Each AI call shows up on the **Traces** page within a few seconds. To tell your features apart, give calls a name:
 
@@ -134,7 +134,7 @@ For a single production-style process without Docker: `npm run build && npm star
 
 ### Connecting by hand
 
-`npm run connect` does three things you can also do yourself: install the package into your app (`npm install ovra`, or `npm pack` in `packages/ai-sdk` and install the `.tgz` file if it isn't on npm yet), and put `OVRA_URL` and `OVRA_API_KEY` into your app's `.env` (the dashboard shows both; the key is masked on screen, and **Copy** copies the real one).
+`npm run connect` does three things you can also do yourself: install the package into your app (`npm install ovra-ai-sdk`, or `npm pack` in `packages/ai-sdk` and install the `.tgz` file if it isn't on npm yet), and put `OVRA_URL` and `OVRA_API_KEY` into your app's `.env` (the dashboard shows both; the key is masked on screen, and **Copy** copies the real one).
 
 Under the hood `register()` sets up OpenTelemetry with the official [`@ai-sdk/otel`](https://www.npmjs.com/package/@ai-sdk/otel) integration and an OTLP/HTTP exporter. If you already have your own OpenTelemetry setup, skip the package and point any OTLP/HTTP **JSON** exporter at `POST /v1/traces` with `Authorization: Bearer <key>`.
 
@@ -143,7 +143,7 @@ Under the hood `register()` sets up OpenTelemetry with the official [`@ai-sdk/ot
 ## Run an experiment
 
 ```ts
-import { register, runExperiment } from 'ovra';
+import { register, runExperiment } from 'ovra-ai-sdk';
 
 register();
 
@@ -349,7 +349,7 @@ apps/
       lib/              api client, formatting
       styles/           global CSS (light and dark)
 packages/
-  ai-sdk/               the `ovra` npm package: register() and runExperiment()
+  ai-sdk/               the `ovra-ai-sdk` npm package: register() and runExperiment()
 examples/
   agent/                demo support agent
 scripts/                npm run connect, npm run backup

@@ -4,7 +4,7 @@ export function RunHowToModal({ name, onClose }: { name: string; onClose: () => 
   return (
     <Modal title="Run an experiment" subtitle="Experiments run in your code, with your model and your prompt. Ovra records and scores them." onClose={onClose} wide
       footer={<button className="btn primary" onClick={onClose}>Got it</button>}>
-      <Code>{`import { register, runExperiment } from 'ovra';
+      <Code>{`import { register, runExperiment } from 'ovra-ai-sdk';
 import { generateText } from 'ai';
 
 register(); // OVRA_URL and OVRA_API_KEY from .env

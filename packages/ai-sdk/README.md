@@ -1,9 +1,9 @@
-# ovra
+# ovra-ai-sdk
 
 Send [Vercel AI SDK 7](https://ai-sdk.dev) traces to [Ovra](https://github.com/VladlenM/ovra), a small self-hosted place to see, test and score what your AI app does, and run your code against Ovra datasets.
 
 ```bash
-npm install ovra
+npm install ovra-ai-sdk
 ```
 
 Put the address of your Ovra and its API key in your app's `.env` (Ovra shows both on its **Connect & keys** page):
@@ -16,7 +16,7 @@ OVRA_API_KEY=ov_...
 Call `register()` once when your app starts, before the first AI call:
 
 ```ts
-import { register } from 'ovra';
+import { register } from 'ovra-ai-sdk';
 
 register(); // reads OVRA_URL and OVRA_API_KEY
 ```
@@ -32,7 +32,7 @@ await generateText({ model, prompt, telemetry: { functionId: 'support-bot' } });
 ```ts
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    (await import('ovra')).register();
+    (await import('ovra-ai-sdk')).register();
   }
 }
 ```
@@ -40,7 +40,7 @@ export async function register() {
 ## Experiments
 
 ```ts
-import { register, runExperiment } from 'ovra';
+import { register, runExperiment } from 'ovra-ai-sdk';
 
 register();
 
