@@ -81,14 +81,18 @@ const sdkVersion = JSON.parse(readFileSync(join(sdkDir, 'package.json'), 'utf8')
 const manager = existsSync(join(app, 'pnpm-lock.yaml')) ? 'pnpm add' : existsSync(join(app, 'yarn.lock')) ? 'yarn add' : existsSync(join(app, 'bun.lock')) || existsSync(join(app, 'bun.lockb')) ? 'bun add' : 'npm install';
 const run = (cmd) => execSync(cmd, { cwd: app, stdio: ['ignore', 'ignore', 'inherit'] });
 
+// Any published version with the same major.minor has the same API: use npm when there is one.
+const [major, minor] = sdkVersion.split('.');
+const range = `~${major}.${minor}.0`;
 let onNpm = null;
 try {
-  onNpm = execSync(`npm view ovra-ai-sdk@${sdkVersion} version`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null;
+  const out = JSON.parse(execSync(`npm view "ovra-ai-sdk@${range}" version --json`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString() || 'null');
+  onNpm = Array.isArray(out) ? out.at(-1) : out;
 } catch {}
 
 try {
   if (onNpm) {
-    run(`${manager} ovra-ai-sdk@^${sdkVersion}`);
+    run(`${manager} ovra-ai-sdk@${range}`);
     say(`✓ Installed ovra-ai-sdk ${onNpm} from npm`);
   } else {
     // Not on npm (yet): pack it into the app as a file, so it works on any machine and in deploys.

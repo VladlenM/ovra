@@ -80,7 +80,7 @@ Replace `/path/to/your-app` with the folder of your app, the one that has its `p
 
 This one command:
 
-- installs the small `ovra-ai-sdk` package into your app (from npm; or, if it isn't published there yet, as a file in your app's `vendor` folder: commit that file, your server installs the package from it),
+- installs the small [`ovra-ai-sdk`](https://www.npmjs.com/package/ovra-ai-sdk) package into your app from npm,
 - checks that Ovra accepts the key,
 - adds two lines to your app's `.env` file: `OVRA_URL` (where Ovra runs) and `OVRA_API_KEY` (the key your app uses to send traces to Ovra). Ovra created the key for you; you can also see it on the **Connect & keys** page.
 
