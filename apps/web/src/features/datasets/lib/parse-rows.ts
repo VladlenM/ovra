@@ -4,7 +4,8 @@ export function parseRows(text: string): { input: string; expected: string; note
   if (!t) return [];
   if (t.startsWith('[')) {
     try {
-      return JSON.parse(t).map((r: any) => ({ input: String(r.input ?? r.question ?? ''), expected: String(r.expected ?? r.answer ?? r.output ?? ''), notes: String(r.notes ?? '') })).filter((r: any) => r.input);
+      const str = (v: unknown) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+      return JSON.parse(t).map((r: any) => ({ input: str(r.input ?? r.question), expected: str(r.expected ?? r.answer ?? r.output), notes: str(r.notes) })).filter((r: any) => r.input);
     } catch {
       return [];
     }

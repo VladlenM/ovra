@@ -54,17 +54,25 @@ export type ExperimentContext = {
   telemetry: { includeRuntimeContext: { ovraRunId: true; ovraItemId: true } };
 };
 
-type Item = { id: string; input: string; expected: string };
+/**
+ * One dataset row. Without a schema, input and expected are plain text.
+ * With a schema they arrive as parsed objects; pass the types you expect.
+ */
+export type Item<I = string, E = string> = { id: string; input: I; expected: E };
 
 /**
  * Runs your code once per dataset item and records the results as a run.
  *
  *   await runExperiment('support-faq', (input, ctx) =>
  *     generateText({ model, prompt: input, ...ctx }));
+ *
+ *   // A dataset with an input schema:
+ *   await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) =>
+ *     generateText({ model, prompt: input.message, ...ctx }));
  */
-export async function runExperiment(
+export async function runExperiment<I = string, E = string>(
   dataset: string,
-  task: (input: string, ctx: ExperimentContext, item: Item) => Promise<unknown>,
+  task: (input: I, ctx: ExperimentContext, item: Item<I, E>) => Promise<unknown>,
   options: { name?: string; concurrency?: number } = {},
 ) {
   if (!sdk) throw new Error('[ovra] Call register() before runExperiment().');
@@ -74,7 +82,7 @@ export async function runExperiment(
     body: JSON.stringify({ dataset, name: options.name }),
   });
   if (!res.ok) throw new Error(`[ovra] Could not start the run: ${res.status} ${await res.text()}`);
-  const run = (await res.json()) as { runId: string; name: string; items: Item[] };
+  const run = (await res.json()) as { runId: string; name: string; items: Item<I, E>[] };
 
   const queue = [...run.items];
   let failed = 0;

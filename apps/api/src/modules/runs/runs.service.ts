@@ -18,13 +18,14 @@ export class RunsService {
     const ds = this.datasets.findByNameOrId(dataset);
     if (!ds) throw new NotFoundException(`No dataset called “${dataset}”.`);
     const count = this.db.one('SELECT COUNT(*) AS n FROM runs WHERE dataset_id = ?', ds.id).n;
+    const schemas = this.datasets.schemas(ds.id);
     const run = { id: newId('run'), name: name || `Run ${count + 1}`, createdAt: Date.now() };
     this.db.run('INSERT INTO runs (id, dataset_id, name, created_at) VALUES (?, ?, ?, ?)', run.id, ds.id, run.name, run.createdAt);
     return {
       runId: run.id,
       name: run.name,
       dataset: ds.name,
-      items: this.datasets.items(ds.id).map((i) => ({ id: i.id, input: i.input, expected: i.expected })),
+      items: this.datasets.items(ds.id).map((i) => ({ id: i.id, input: parseIf(schemas.input.length, i.input), expected: parseIf(schemas.output.length, i.expected) })),
     };
   }
 
@@ -64,5 +65,15 @@ export class RunsService {
        WHERE t.run_id = ? GROUP BY e.id ORDER BY e.created_at`, runId,
     );
     return { traces: t.traces, avgMs: t.avgMs, tokens: t.tokens ?? 0, errors: t.errors ?? 0, checks: s.n, passed: s.passed ?? 0, perEvaluator };
+  }
+}
+
+/** With a schema, rows are JSON objects: hand them to the task already parsed. */
+function parseIf(hasSchema: number, raw: string): unknown {
+  if (!hasSchema) return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
   }
 }

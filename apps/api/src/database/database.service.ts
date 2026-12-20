@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { dirname } from 'node:path';
 import { config } from '../config';
-import { SCHEMA } from './schema';
+import { MIGRATIONS, SCHEMA } from './schema';
 
 /** Thin wrapper around Node's built-in SQLite. All SQL in the app goes through here. */
 @Injectable()
@@ -15,6 +15,10 @@ export class DatabaseService implements OnModuleDestroy {
     this.db = new DatabaseSync(config.dbFile);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
+    for (const m of MIGRATIONS) {
+      const cols = this.db.prepare(`PRAGMA table_info(${m.table})`).all() as { name: string }[];
+      if (!cols.some((c) => c.name === m.column)) this.db.exec(m.sql);
+    }
   }
 
   all<T = any>(sql: string, ...params: any[]): T[] {

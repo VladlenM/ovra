@@ -20,8 +20,18 @@ export class DatasetsController {
     return this.datasets.get(id);
   }
 
+  @Get('schema-field-types')
+  fieldTypes() {
+    return this.datasets.fieldTypes();
+  }
+
+  @Post('schema-preview')
+  preview(@Body() body: { fields: unknown }) {
+    return this.datasets.preview(body.fields);
+  }
+
   @Patch('datasets/:id')
-  update(@Param('id') id: string, @Body() body: { name?: string; description?: string }) {
+  update(@Param('id') id: string, @Body() body: { name?: string; description?: string; inputSchema?: unknown; outputSchema?: unknown }) {
     this.datasets.update(id, body);
     return { ok: true };
   }

@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS datasets (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
   description TEXT NOT NULL DEFAULT '',
+  input_schema TEXT NOT NULL DEFAULT '[]',
+  output_schema TEXT NOT NULL DEFAULT '[]',
   created_at INTEGER NOT NULL
 );
 
@@ -91,3 +93,9 @@ CREATE TABLE IF NOT EXISTS runs (
   created_at INTEGER NOT NULL
 );
 `;
+
+/** Columns added after the first release. Each runs once, if the column is missing. */
+export const MIGRATIONS: { table: string; column: string; sql: string }[] = [
+  { table: 'datasets', column: 'input_schema', sql: "ALTER TABLE datasets ADD COLUMN input_schema TEXT NOT NULL DEFAULT '[]'" },
+  { table: 'datasets', column: 'output_schema', sql: "ALTER TABLE datasets ADD COLUMN output_schema TEXT NOT NULL DEFAULT '[]'" },
+];

@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { newId } from '../../common/utils/id';
 import { DatabaseService } from '../../database/database.service';
+import { assertValidFields, toZodCode, validateValue } from './schema/dataset-schema';
+import { FIELD_TYPES, SchemaField } from './schema/field-types';
 
 export type ItemInput = { input: string; expected?: string; notes?: string };
 
@@ -37,12 +39,48 @@ export class DatasetsService {
   get(id: string) {
     const d = this.db.one('SELECT id, name, description, created_at AS createdAt FROM datasets WHERE id = ?', id);
     if (!d) throw new NotFoundException();
-    return { ...d, items: this.items(id).map((i) => ({ id: i.id, input: i.input, expected: i.expected, notes: i.notes, sourceTraceId: i.source_trace_id })) };
+    const { input, output } = this.schemas(id);
+    const items = this.items(id).map((i) => {
+      const errors = [
+        ...validateValue(input, i.input).map((e) => `Input ${e}`),
+        ...(i.expected ? validateValue(output, i.expected).map((e) => `Expected ${e}`) : []),
+      ];
+      return { id: i.id, input: i.input, expected: i.expected, notes: i.notes, sourceTraceId: i.source_trace_id, errors };
+    });
+    return {
+      ...d,
+      inputSchema: input,
+      outputSchema: output,
+      code: { input: toZodCode(input), output: toZodCode(output) },
+      invalidItems: items.filter((i) => i.errors.length).length,
+      items,
+    };
   }
 
-  update(id: string, input: { name?: string; description?: string }) {
+  update(id: string, input: { name?: string; description?: string; inputSchema?: unknown; outputSchema?: unknown }) {
     if (input.name !== undefined) this.db.run('UPDATE datasets SET name = ? WHERE id = ?', input.name.trim(), id);
     if (input.description !== undefined) this.db.run('UPDATE datasets SET description = ? WHERE id = ?', input.description, id);
+    if (input.inputSchema !== undefined) {
+      this.db.run('UPDATE datasets SET input_schema = ? WHERE id = ?', JSON.stringify(assertValidFields(input.inputSchema, 'Input schema')), id);
+    }
+    if (input.outputSchema !== undefined) {
+      this.db.run('UPDATE datasets SET output_schema = ? WHERE id = ?', JSON.stringify(assertValidFields(input.outputSchema, 'Output schema')), id);
+    }
+  }
+
+  /** The field types the schema editor offers, with their zod code. */
+  fieldTypes() {
+    return FIELD_TYPES.map((t) => ({ type: t.type, label: t.label, hint: t.hint, input: t.input, zod: t.code({ name: 'x', type: t.type, options: ['a', 'b'] }) }));
+  }
+
+  /** Preview the zod code for a field list without saving it. */
+  preview(fields: unknown) {
+    return { code: toZodCode(assertValidFields(fields, 'Schema')) };
+  }
+
+  schemas(datasetId: string): { input: SchemaField[]; output: SchemaField[] } {
+    const r = this.db.one('SELECT input_schema, output_schema FROM datasets WHERE id = ?', datasetId);
+    return { input: JSON.parse(r?.input_schema ?? '[]'), output: JSON.parse(r?.output_schema ?? '[]') };
   }
 
   remove(id: string) {

@@ -105,6 +105,28 @@ await runExperiment('support-faq', (input, ctx) =>
 
 ![A run](docs/run.png)
 
+### Dataset schemas
+
+Rows are plain text by default. If your app takes structured input, open the dataset's **Schema** tab and add fields: type a name, pick a type from the searchable list (text, number, email, date, one of a list, list of text, JSON and a few more), and Ovra writes the zod for you:
+
+```ts
+z.object({
+  message: z.string(),
+  email: z.email(),
+  plan: z.enum(["free", "pro"]).optional(),
+})
+```
+
+Copy it into your code, or use the expected-output schema with `generateObject`. Rows then get a small form per field, and any row that doesn't match is marked with the reason. In experiments the row arrives already parsed:
+
+```ts
+await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) =>
+  generateText({ model, prompt: input.message, ...ctx }),
+);
+```
+
+![Dataset schema](docs/schema.png)
+
 ## Evaluators
 
 | Check | What passes |
