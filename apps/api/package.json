@@ -6,7 +6,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node --no-warnings=ExperimentalWarning dist/main.js",
-    "dev": "tsc -p tsconfig.json && concurrently -k -r \"tsc -p tsconfig.json --watch --preserveWatchOutput\" \"node --no-warnings=ExperimentalWarning --watch-path=dist dist/main.js --dev\""
+    "check": "tsc -p tsconfig.json && node dist/check-config.js",
+    "dev": "npm run -s check && npm run -s watch",
+    "watch": "concurrently -k -r \"tsc -p tsconfig.json --watch --preserveWatchOutput\" \"node --no-warnings=ExperimentalWarning --watch-path=dist dist/main.js --dev\""
   },
   "dependencies": {
     "@nestjs/common": "^12.7.3",

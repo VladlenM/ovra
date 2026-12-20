@@ -8,6 +8,13 @@ const ROOT = join(__dirname, '../../..');
 const envFile = join(ROOT, '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+/** Model provider keys that people sometimes paste here by mistake. */
+const PROVIDER_KEY = /^(sk-|sk_|AIza|gsk_|xai-|pplx-|r8_|hf_)/;
+
+/** Never print a secret back in full. */
+const shown = (name: string, value: string) =>
+  name.endsWith('_KEY') && value.length > 8 ? `${value.slice(0, 6)}… (${value.length} characters)` : value;
+
 /** `KEY=` in .env means "not set", not "empty string". */
 const optional = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v), schema.optional());
@@ -21,7 +28,14 @@ const EnvSchema = z.object({
       .max(65535, 'must be a whole number between 1 and 65535'),
   ).default(4600),
   OVRA_API_KEY: optional(
-    z.string().regex(/^ov_[A-Za-z0-9_-]{16,}$/, 'must start with "ov_" followed by at least 16 letters, digits, "_" or "-"'),
+    z
+      .string()
+      .refine((v) => !PROVIDER_KEY.test(v), {
+        message:
+          "this looks like a model provider key (OpenAI, Anthropic, ...). OVRA_API_KEY is Ovra's own key: your app uses it to send traces to Ovra. Leave it empty and Ovra creates one; keep provider keys under their own names, e.g. OPENAI_API_KEY",
+        abort: true,
+      })
+      .regex(/^ov_[A-Za-z0-9_-]{16,}$/, 'must start with "ov_" followed by at least 16 letters, digits, "_" or "-", or be left empty so Ovra creates one'),
   ),
   OVRA_DB: optional(z.string().min(1)),
   OVRA_WEB: optional(z.string().min(1)),
@@ -33,7 +47,7 @@ function loadEnv() {
   console.error('\n  Ovra cannot start: the configuration is invalid.\n');
   for (const issue of parsed.error.issues) {
     const name = issue.path.join('.');
-    console.error(`  • ${name}=${JSON.stringify(process.env[name] ?? '')}: ${issue.message}`);
+    console.error(`  • ${name}=${JSON.stringify(shown(name, process.env[name] ?? ''))}: ${issue.message}`);
   }
   console.error(`\n  Fix it in ${existsSync(envFile) ? envFile : 'your environment'} (see .env.example) and start again.\n`);
   process.exit(1);
