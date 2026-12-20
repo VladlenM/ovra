@@ -16,8 +16,8 @@ Ovra collects traces from apps built with the [Vercel AI SDK 7](https://ai-sdk.d
 It does three things and tries to do them well:
 
 - **Traces.** Every `generateText`, `streamText`, agent step and tool call, as a conversation and a timeline.
-- **Evaluators.** Deterministic checks (contains, pattern, JSON, length, response time, token budget, tool used, matches the expected answer) that score live traffic and experiment runs. No model calls, no extra cost.
-- **Datasets and runs.** Inputs with expected answers. Type them, paste a CSV, or send a real trace to a dataset in one click. Run your code against a dataset and compare runs.
+- **Evaluators.** Two kinds, one shape. **Decision**: an AI judge answers your yes/no question about each answer (“Did it finish the task without making things up?”). **Output check**: a fixed rule (contains, pattern, JSON, length, response time, token budget, tool used, matches the expected answer), instant and free. Each answer is scored once.
+- **Datasets and runs.** Inputs with expected answers. Type them, paste a CSV, or send a real trace to a dataset in one click. Run your code against a dataset, then compare two runs: what got better, what broke, answers side by side.
 
 Everything runs in one container with a SQLite file. One command to start, no ClickHouse, no Postgres, no account.
 
@@ -82,7 +82,7 @@ This one command:
 
 - installs the small [`ovra-ai-sdk`](https://www.npmjs.com/package/ovra-ai-sdk) package into your app from npm,
 - checks that Ovra accepts the key,
-- adds two lines to your app's `.env` file: `OVRA_URL` (where Ovra runs) and `OVRA_API_KEY` (the key your app uses to send traces to Ovra). Ovra created the key for you; you can also see it on the **Connect & keys** page.
+- adds two lines to your app's `.env` file: `OVRA_URL` (where Ovra runs) and `OVRA_API_KEY` (the key your app uses to send traces to Ovra). Ovra created the key for you; you can also see it on the **Settings** page.
 
 It changes nothing else in your app. It ends with "One step left".
 
@@ -137,7 +137,7 @@ If you prefer [Docker](https://www.docker.com/products/docker-desktop/) and don'
 docker compose up -d
 ```
 
-Ovra runs at http://localhost:4600 and keeps its data in a Docker volume (`ovra-data`). `docker compose down` stops it (data is kept); `git pull && docker compose up -d --build` updates it; `docker exec ovra npm run demo` adds example data. To connect an app, follow steps 4 and 5 (step 4 needs Node.js in the `ovra` folder for `npm install` and `npm run connect`), or copy the key from **Connect & keys** into your app by hand. For a real server with HTTPS and a password, see [Deploy to a server](#deploy-to-a-server).
+Ovra runs at http://localhost:4600 and keeps its data in a Docker volume (`ovra-data`). `docker compose down` stops it (data is kept); `git pull && docker compose up -d --build` updates it; `docker exec ovra npm run demo` adds example data. To connect an app, follow steps 4 and 5 (step 4 needs Node.js in the `ovra` folder for `npm install` and `npm run connect`), or copy the key from **Settings** into your app by hand. For a real server with HTTPS and a password, see [Deploy to a server](#deploy-to-a-server).
 
 For a single production-style process without Docker: `npm run build && npm start` (http://localhost:4600).
 
@@ -196,6 +196,13 @@ await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) 
 
 ## Evaluators
 
+An evaluator scores answers. Every evaluator has the same two parts: **how to judge** and **what to evaluate**.
+
+**How to judge**
+
+- **Decision (AI judge).** Write one yes/no question where “yes” means a good answer, for example *“Did the agent generate at least one article and finish with a clear summary?”*. A model reads the whole trace and answers with a short reason. It sees the instructions your app gave the model, the full conversation (so pass the message history with `messages` and the judge sees it too), every tool call and its result, the final answer, and, on dataset runs, the expected answer. Needs an OpenAI key in **Settings → AI judge**.
+- **Output check.** A fixed rule, instant and free:
+
 | Check | What passes |
 |---|---|
 | Contains text / Does not contain | The answer includes, or never includes, some text |
@@ -205,11 +212,29 @@ await runExperiment<{ message: string; email: string }>('tickets', (input, ctx) 
 | Response time | The whole call finished under a limit |
 | Token budget | Input + output tokens stay under a budget |
 | Uses a tool | The agent called a given tool |
-| Matches expected / Includes expected / Similar to expected | Compared with the dataset's expected answer (experiments only) |
+| Matches expected / Includes expected / Similar to expected | Compared with the dataset's expected answer (dataset runs only) |
 
-Each evaluator can target one agent (`functionId`) or all of them, and can score live traffic or only experiment runs. The editor has a "Try it" box that scores a sample answer while you type.
+**What to evaluate**: tick **Incoming traces** (all agents, or one `functionId`) and/or the **datasets** whose runs it should score. The editor has a **Try it** box that runs the evaluator on a recent trace without saving anything.
+
+**Each answer is scored once.** A score, once written, never changes by itself: a late span or a restart does not judge an answer again. New evaluators score new answers; **Score past** in the list scores earlier answers that evaluator hasn’t seen yet. If the judge fails (rate limit, wrong key), the answer is marked and **Retry** sends it again; answers that waited for a key are judged as soon as you save one.
 
 ![New evaluator](docs/evaluator.png)
+
+### The AI judge key
+
+Paste your OpenAI key in **Settings → AI judge** and pick the model (default `gpt-6-luna`, small and cheap; yes/no questions don’t need more). **Test** makes one tiny call to check both. An OpenAI-compatible base URL (a proxy, or another provider’s OpenAI-compatible API) is optional.
+
+The key is encrypted with AES-256-GCM before it is stored and is never sent back to the browser. The encryption key lives in `secret.key` next to the database (created on first use, permissions 600), or comes from `OVRA_SECRET_KEY`. Back it up together with the database: a copy of the database alone can’t reveal the key, and without `secret.key` you just paste the OpenAI key again.
+
+## Compare two runs
+
+On a dataset’s **Runs** tab, tick two runs and press **Compare** (or **Compare last two**). Ovra answers one question first, “what did B change?”, and then shows only what you need to check it:
+
+- a one-line verdict, like **“B fixed 2 answers and broke 1”**, with pass rate per evaluator, time and tokens, A → B;
+- the rows whose result moved (**Worse** first, then **Better**), each with both answers side by side and the checks that flipped outlined (“was ✓”);
+- **Reworded** rows (same verdicts, different text) and the rest stay one click away under **All**. `j` / `k` move between rows.
+
+![Comparing two runs](docs/compare.png)
 
 ## Deploy to a server
 
@@ -283,7 +308,7 @@ On the server, in `ovra/deploy`:
 
 ```bash
 git pull && docker compose up -d --build      # update to the latest version (data is kept)
-docker compose exec ovra npm run backup        # copy of the database into /data/backups
+docker compose exec ovra npm run backup        # copy of the database into /data/backups (secret.key is in /data too)
 docker compose cp ovra:/data/backups ./backups # bring the backups out of Docker
 docker compose logs -f ovra                    # see what Ovra is doing
 docker compose down                            # stop (data is kept)
@@ -307,6 +332,7 @@ Without a persistent disk at `/data`, every restart starts with an empty Ovra. H
 | `OVRA_API_KEY` | The key apps use to send traces (`ov_` + at least 16 characters). Empty: Ovra creates one. Set it on servers so the key never changes. |
 | `OVRA_UI_PASSWORD` | Asks for a password before the web UI (at least 8 characters). Empty: no password, fine on your own computer. |
 | `OVRA_UI_USER` | User name for that password. Default `ovra`. |
+| `OVRA_SECRET_KEY` | Encrypts secrets stored in the database (the AI judge’s OpenAI key): 64 hex characters, `openssl rand -hex 32`. Empty: Ovra creates `secret.key` next to the database. |
 | `OVRA_DB` | Where the SQLite file lives. Default `./data/ovra.db`, in Docker `/data/ovra.db`. |
 
 Every setting is checked when Ovra starts. A wrong value stops it with a message that names the variable and says what to fix. `GET /health` is always open, for uptime checks.

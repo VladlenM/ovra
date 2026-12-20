@@ -86,6 +86,12 @@ CREATE TABLE IF NOT EXISTS scores (
   PRIMARY KEY (trace_id, evaluator_id)
 );
 
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS runs (
   id TEXT PRIMARY KEY,
   dataset_id TEXT NOT NULL REFERENCES datasets(id) ON DELETE CASCADE,
@@ -95,7 +101,14 @@ CREATE TABLE IF NOT EXISTS runs (
 `;
 
 /** Columns added after the first release. Each runs once, if the column is missing. */
-export const MIGRATIONS: { table: string; column: string; sql: string }[] = [
+export const MIGRATIONS: { table: string; column: string; sql: string; after?: string }[] = [
   { table: 'datasets', column: 'input_schema', sql: "ALTER TABLE datasets ADD COLUMN input_schema TEXT NOT NULL DEFAULT '[]'" },
   { table: 'datasets', column: 'output_schema', sql: "ALTER TABLE datasets ADD COLUMN output_schema TEXT NOT NULL DEFAULT '[]'" },
+  {
+    // Which datasets' runs an evaluator scores. Before this, every evaluator scored every run, so existing ones get all datasets.
+    table: 'evaluators', column: 'datasets', sql: "ALTER TABLE evaluators ADD COLUMN datasets TEXT NOT NULL DEFAULT '[]'",
+    after: "UPDATE evaluators SET datasets = (SELECT COALESCE(json_group_array(id), '[]') FROM datasets)",
+  },
+  // done | pending (an AI judge is on it) | waiting (needs a judge key) | error
+  { table: 'scores', column: 'status', sql: "ALTER TABLE scores ADD COLUMN status TEXT NOT NULL DEFAULT 'done'" },
 ];

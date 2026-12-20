@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { verdict, Verdict } from './compare';
 import { newId } from '../../common/utils/id';
 import { DatabaseService } from '../../database/database.service';
 import { DatasetsService } from '../datasets/datasets.service';
@@ -46,6 +47,54 @@ export class RunsService {
     };
   }
 
+  /** Two runs of one dataset, side by side: what changed, row by row, and per evaluator. */
+  compare(aId: string, bId: string) {
+    const run = (id: string) => this.db.one('SELECT id, name, dataset_id AS datasetId, created_at AS createdAt FROM runs WHERE id = ?', id);
+    const a = run(aId);
+    const b = run(bId);
+    if (!a || !b) throw new NotFoundException('One of the runs is gone.');
+    if (a.datasetId !== b.datasetId) throw new BadRequestException('Only runs of the same dataset can be compared.');
+    const ds = this.db.one('SELECT id, name FROM datasets WHERE id = ?', a.datasetId);
+    const ta = this.traces.byRun(a.id);
+    const tb = this.traces.byRun(b.id);
+
+    const counts: Record<Verdict, number> = { better: 0, worse: 0, mixed: 0, reworded: 0, same: 0, missing: 0 };
+    const rows = this.datasets.items(a.datasetId).map((i) => {
+      const x = ta.get(i.id) ?? null;
+      const y = tb.get(i.id) ?? null;
+      const v = verdict(x, y);
+      counts[v.verdict]++;
+      return { itemId: i.id, input: i.input, expected: i.expected, a: x, b: y, verdict: v.verdict, flipped: v.flipped };
+    });
+
+    // Per evaluator: pass rate in A and in B, over answers both runs have a finished score for.
+    const evaluators = this.db.all(
+      `SELECT DISTINCT e.id, e.name, e.type FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id JOIN evaluators e ON e.id = s.evaluator_id
+       WHERE t.run_id IN (?, ?) ORDER BY e.created_at`, a.id, b.id,
+    ).map((e) => {
+      const side = (m: Map<string, any>) => {
+        const list = [...m.values()].flatMap((t) => t.scores.filter((s: any) => s.evaluatorId === e.id && s.status === 'done'));
+        return { n: list.length, passed: list.filter((s: any) => s.passed).length };
+      };
+      return { id: e.id, name: e.name, kind: e.type === 'decision' ? 'decision' : 'check', a: side(ta), b: side(tb) };
+    });
+
+    const side = (r: any, m: Map<string, any>) => {
+      const list = [...m.values()];
+      const avg = (f: (t: any) => number) => (list.length ? list.reduce((acc, t) => acc + f(t), 0) / list.length : null);
+      return {
+        ...r,
+        items: list.length,
+        errors: list.filter((t) => t.status === 'error').length,
+        avgMs: avg((t) => t.durationMs ?? 0),
+        avgTokens: avg((t) => (t.inputTokens ?? 0) + (t.outputTokens ?? 0)),
+        pending: list.reduce((acc, t) => acc + t.scores.filter((s: any) => s.status === 'pending').length, 0),
+      };
+    };
+
+    return { dataset: ds, a: side(a, ta), b: side(b, tb), evaluators, counts, rows };
+  }
+
   remove(runId: string) {
     this.traces.remove(this.db.all('SELECT trace_id FROM traces WHERE run_id = ?', runId).map((t) => t.trace_id));
     this.db.run('DELETE FROM runs WHERE id = ?', runId);
@@ -57,10 +106,10 @@ export class RunsService {
               SUM(status = 'error') AS errors FROM traces WHERE run_id = ?`, runId,
     );
     const s = this.db.one(
-      'SELECT COUNT(*) AS n, SUM(s.passed) AS passed FROM scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.run_id = ?', runId,
+      'SELECT COUNT(*) AS n, SUM(s.passed) AS passed FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.run_id = ?', runId,
     );
     const perEvaluator = this.db.all(
-      `SELECT e.id, e.name, COUNT(*) AS n, SUM(s.passed) AS passed FROM scores s
+      `SELECT e.id, e.name, COUNT(*) AS n, SUM(s.passed) AS passed FROM done_scores s
        JOIN traces t ON t.trace_id = s.trace_id JOIN evaluators e ON e.id = s.evaluator_id
        WHERE t.run_id = ? GROUP BY e.id ORDER BY e.created_at`, runId,
     );

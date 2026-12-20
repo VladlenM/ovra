@@ -22,7 +22,7 @@ export class OverviewService {
        FROM traces WHERE started_at > ? AND run_id IS NULL`, since,
     );
     const scores = this.db.one(
-      'SELECT COUNT(*) AS n, SUM(s.passed) AS passed FROM scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.started_at > ? AND t.run_id IS NULL', since,
+      'SELECT COUNT(*) AS n, SUM(s.passed) AS passed FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.started_at > ? AND t.run_id IS NULL', since,
     );
     return {
       everReceived: !!this.db.one('SELECT 1 AS x FROM traces LIMIT 1'),
@@ -42,7 +42,7 @@ export class OverviewService {
        FROM traces WHERE started_at > ? AND run_id IS NULL`, since,
     );
     const checks = this.db.one(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(s.passed), 0) AS passed FROM scores s JOIN traces t ON t.trace_id = s.trace_id
+      `SELECT COUNT(*) AS n, COALESCE(SUM(s.passed), 0) AS passed FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id
        WHERE t.started_at > ? AND t.run_id IS NULL`, since,
     );
 
@@ -56,7 +56,7 @@ export class OverviewService {
          WHERE run_id IS NULL AND started_at >= ? AND started_at < ?`, from, from + day,
       );
       const f = this.db.one(
-        `SELECT COUNT(DISTINCT s.trace_id) AS failed FROM scores s JOIN traces t ON t.trace_id = s.trace_id
+        `SELECT COUNT(DISTINCT s.trace_id) AS failed FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id
          WHERE s.passed = 0 AND t.run_id IS NULL AND t.started_at >= ? AND t.started_at < ?`, from, from + day,
       );
       return { date: from, traces: r.traces, errors: r.errors, failed: f.failed };
@@ -64,25 +64,25 @@ export class OverviewService {
 
     const agents = this.db.all(
       `SELECT t.name, COUNT(*) AS traces, AVG(t.duration_ms) AS avgMs,
-              (SELECT COUNT(*) FROM scores s JOIN traces x ON x.trace_id = s.trace_id WHERE x.name = t.name AND x.run_id IS NULL AND x.started_at > ?) AS checks,
-              (SELECT COALESCE(SUM(s.passed),0) FROM scores s JOIN traces x ON x.trace_id = s.trace_id WHERE x.name = t.name AND x.run_id IS NULL AND x.started_at > ?) AS passed
+              (SELECT COUNT(*) FROM done_scores s JOIN traces x ON x.trace_id = s.trace_id WHERE x.name = t.name AND x.run_id IS NULL AND x.started_at > ?) AS checks,
+              (SELECT COALESCE(SUM(s.passed),0) FROM done_scores s JOIN traces x ON x.trace_id = s.trace_id WHERE x.name = t.name AND x.run_id IS NULL AND x.started_at > ?) AS passed
        FROM traces t WHERE t.run_id IS NULL AND t.started_at > ? GROUP BY t.name ORDER BY traces DESC LIMIT 6`,
       since, since, since,
     );
 
     const failures = this.db.all(
       `SELECT t.trace_id AS traceId, t.name, t.input, t.status, t.started_at AS startedAt,
-              (SELECT GROUP_CONCAT(e.name, ', ') FROM scores s JOIN evaluators e ON e.id = s.evaluator_id
+              (SELECT GROUP_CONCAT(e.name, ', ') FROM done_scores s JOIN evaluators e ON e.id = s.evaluator_id
                WHERE s.trace_id = t.trace_id AND s.passed = 0) AS failedChecks
        FROM traces t WHERE t.run_id IS NULL AND (t.status = 'error' OR EXISTS
-         (SELECT 1 FROM scores s WHERE s.trace_id = t.trace_id AND s.passed = 0))
+         (SELECT 1 FROM done_scores s WHERE s.trace_id = t.trace_id AND s.passed = 0))
        ORDER BY t.started_at DESC LIMIT 5`,
     );
 
     const runs = this.db.all(
       `SELECT r.id, r.name, r.created_at AS createdAt, d.name AS dataset, d.id AS datasetId,
-              (SELECT COUNT(*) FROM scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.run_id = r.id) AS checks,
-              (SELECT COALESCE(SUM(s.passed),0) FROM scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.run_id = r.id) AS passed
+              (SELECT COUNT(*) FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.run_id = r.id) AS checks,
+              (SELECT COALESCE(SUM(s.passed),0) FROM done_scores s JOIN traces t ON t.trace_id = s.trace_id WHERE t.run_id = r.id) AS passed
        FROM runs r JOIN datasets d ON d.id = r.dataset_id ORDER BY r.created_at DESC LIMIT 4`,
     );
 

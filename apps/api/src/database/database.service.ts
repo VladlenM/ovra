@@ -17,8 +17,12 @@ export class DatabaseService implements OnModuleDestroy {
     this.db.exec(SCHEMA);
     for (const m of MIGRATIONS) {
       const cols = this.db.prepare(`PRAGMA table_info(${m.table})`).all() as { name: string }[];
-      if (!cols.some((c) => c.name === m.column)) this.db.exec(m.sql);
+      if (cols.some((c) => c.name === m.column)) continue;
+      this.db.exec(m.sql);
+      if (m.after) this.db.exec(m.after);
     }
+    // Statistics only count finished scores: not answers an AI judge is still working on, or that failed.
+    this.db.exec("CREATE VIEW IF NOT EXISTS done_scores AS SELECT * FROM scores WHERE status = 'done'");
   }
 
   all<T = any>(sql: string, ...params: any[]): T[] {

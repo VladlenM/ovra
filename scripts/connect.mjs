@@ -6,7 +6,7 @@
 //   3. writes OVRA_URL and OVRA_API_KEY into your app's .env (or the file you name).
 //
 // Local Ovra: just the path; the key is read from the running Ovra.
-// Ovra on a server: add --url https://ovra.example.com --key ov_... (copy the key from Connect & keys).
+// Ovra on a server: add --url https://ovra.example.com --key ov_... (copy the key from Settings).
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -55,11 +55,11 @@ if (!key) {
       ? `Cannot reach Ovra at ${url}. Check the address, then run this again.`
       : `Ovra is not running at ${url}. Start it first (npm run dev in the Ovra folder), then run this again.`);
   }
-  if (res.status === 401) stop(`Ovra at ${url} has a password. Add the key yourself: --key ov_... (copy it from Connect & keys).`);
+  if (res.status === 401) stop(`Ovra at ${url} has a password. Add the key yourself: --key ov_... (copy it from Settings).`);
   key = res.ok ? (await res.json()).firstKey : null;
-  if (!key) stop(`Could not read a key from ${url}. Add it yourself: --key ov_... (copy it from Connect & keys).`);
+  if (!key) stop(`Could not read a key from ${url}. Add it yourself: --key ov_... (copy it from Settings).`);
 }
-if (!/^ov_[A-Za-z0-9_-]{16,}$/.test(key)) stop('The key must start with "ov_". Copy it from the Connect & keys page in Ovra.');
+if (!/^ov_[A-Za-z0-9_-]{16,}$/.test(key)) stop('The key must start with "ov_". Copy it from the Settings page in Ovra.');
 
 // ---- 2. does it work? An empty batch of spans: 200 means address and key are right. ----
 try {
@@ -68,7 +68,7 @@ try {
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ resourceSpans: [] }),
   });
-  if (res.status === 401) stop(`Ovra at ${url} does not accept this key. Copy it again from Connect & keys.`);
+  if (res.status === 401) stop(`Ovra at ${url} does not accept this key. Copy it again from Settings.`);
   if (!res.ok) stop(`Ovra at ${url} answered ${res.status}. Is this the right address?`);
 } catch {
   stop(`Cannot reach Ovra at ${url}. Check the address, then run this again.`);
@@ -138,7 +138,7 @@ console.log(`
 ${remote ? `
   Deploying? Set the same two variables in your hosting (Vercel, Railway, Render, your server):
       OVRA_URL=${url}
-      OVRA_API_KEY=(the key from Connect & keys)
+      OVRA_API_KEY=(the key from Settings)
 ` : ''}
   Then use your app as usual. Traces appear in Ovra within a few seconds:
   ${url}/traces

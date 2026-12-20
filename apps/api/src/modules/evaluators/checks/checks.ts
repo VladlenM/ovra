@@ -1,5 +1,5 @@
 /**
- * Evaluators are small, deterministic checks. No model calls, no surprises:
+ * Output checks: small, deterministic rules. No model calls, no surprises:
  * the same output always gets the same score.
  */
 

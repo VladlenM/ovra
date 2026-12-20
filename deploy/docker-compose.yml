@@ -16,6 +16,7 @@ services:
       - OVRA_API_KEY=${OVRA_API_KEY:?Set OVRA_API_KEY in deploy/.env}
       - OVRA_UI_PASSWORD=${OVRA_UI_PASSWORD:?Set OVRA_UI_PASSWORD in deploy/.env}
       - OVRA_UI_USER=${OVRA_UI_USER:-ovra}
+      - OVRA_SECRET_KEY=${OVRA_SECRET_KEY:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:4600/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s

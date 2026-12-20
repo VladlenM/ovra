@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiKeyGuard } from '../../common/guards/api-key.guard';
 import { RunsService } from './runs.service';
 
@@ -15,6 +15,11 @@ export class RunsController {
   @Get('runs/:id')
   detail(@Param('id') id: string) {
     return this.runs.detail(id);
+  }
+
+  @Get('compare')
+  compare(@Query('a') a: string, @Query('b') b: string) {
+    return this.runs.compare(a, b);
   }
 
   @Delete('runs/:id')

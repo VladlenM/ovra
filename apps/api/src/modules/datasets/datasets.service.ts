@@ -85,6 +85,8 @@ export class DatasetsService {
 
   remove(id: string) {
     this.db.run('DELETE FROM datasets WHERE id = ?', id);
+    // Evaluators that scored this dataset's runs forget it.
+    this.db.run("UPDATE evaluators SET datasets = (SELECT COALESCE(json_group_array(value), '[]') FROM json_each(evaluators.datasets) WHERE value != ?) WHERE datasets LIKE ?", id, `%${id}%`);
   }
 
   items(datasetId: string) {

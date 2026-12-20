@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AddToDatasetButton } from '../components/AddToDatasetButton';
 import { Message } from '../components/Message';
 import { SpanPanel } from '../components/SpanPanel';
@@ -7,13 +7,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useData } from '@/lib/api-client';
 import { ms, num } from '@/lib/format';
 import { Icon } from '@/components/icons';
-import { Page } from '@/components/ui';
+import { Page, ScoreList } from '@/components/ui';
 
 
 export function TraceDetailPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const { data: t } = useData<any>(`/traces/${id}`);
+  const [busy, setBusy] = useState(false);
+  const { data: t } = useData<any>(`/traces/${id}`, busy ? 2500 : undefined);
+  // While an AI judge is still working on this trace, refresh until its verdict is in.
+  useEffect(() => setBusy(!!t?.scores?.some((s: any) => s.status === 'pending')), [t]);
   const [selected, setSelected] = useState<string | null>(null);
 
   const tree = useMemo(() => {
@@ -104,12 +107,7 @@ export function TraceDetailPage() {
 
           <div className="card card-pad">
             <div className="section-title" style={{ marginTop: 0 }}>Checks</div>
-            {t.scores.length ? t.scores.map((s: any) => (
-              <div key={s.evaluatorId} className="check">
-                <div className={`check-icon ${s.passed ? 'ok' : 'bad'}`}>{s.passed ? '✓' : '✕'}</div>
-                <div><div style={{ fontWeight: 600 }}>{s.name}</div><div className="muted" style={{ fontSize: 13 }}>{s.reason}</div></div>
-              </div>
-            )) : <p className="muted" style={{ margin: 0 }}>No checks ran. <Link to="/evaluators" style={{ color: 'var(--accent)' }}>Add an evaluator</Link> and every new trace is scored.</p>}
+            {t.scores.length ? <ScoreList scores={t.scores} /> : <p className="muted" style={{ margin: 0 }}>No checks ran. <Link to="/evaluators" style={{ color: 'var(--accent)' }}>Add an evaluator</Link> and every new trace is scored.</p>}
           </div>
 
           {t.expected && (

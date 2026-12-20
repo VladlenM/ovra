@@ -76,7 +76,7 @@ export class TracesService implements OnModuleInit {
     const limit = Math.min(Number(q.limit ?? 50), 200);
     const rows = this.db.all(`SELECT * FROM traces ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY started_at DESC LIMIT ?`, ...params, limit);
     const list = this.withScores(rows);
-    return q.status === 'failed' ? list.filter((t) => t.scores.some((s) => !s.passed)) : list;
+    return q.status === 'failed' ? list.filter((t) => t.scores.some((s) => s.status === 'done' && !s.passed)) : list;
   }
 
   names(): string[] {

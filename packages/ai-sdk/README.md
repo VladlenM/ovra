@@ -22,8 +22,8 @@ register(); // every generateText, streamText, agent and tool call is now traced
 ## Why
 
 - 🔍 **See what really happened.** Each call as a conversation and a timeline: messages, tool calls, tokens, latency, errors.
-- ✅ **Score every answer.** Simple checks (contains, JSON, length, tool used, matches expected, response time, token budget) run on live traffic. No model calls, no extra cost.
-- 🧪 **Change prompts without guessing.** Keep datasets of real questions, run your code over them, compare runs side by side.
+- ✅ **Score every answer, once.** Ask an AI judge a yes/no question about each answer, or use a fixed check (contains, JSON, length, tool used, matches expected, response time, token budget).
+- 🧪 **Change prompts without guessing.** Keep datasets of real questions, run your code over them, and compare two runs: what got better, what broke.
 - 🪶 **Small on purpose.** One process, one SQLite file. No ClickHouse, Postgres or Redis.
 
 <p align="center">
@@ -45,7 +45,7 @@ npm install && npm run dev        # or: docker compose up -d
 npm install ovra-ai-sdk
 ```
 
-**3. Put the address and key in your app's `.env`** (Ovra shows both on its **Connect & keys** page):
+**3. Put the address and key in your app's `.env`** (Ovra shows both on its **Settings** page):
 
 ```bash
 OVRA_URL=http://localhost:4600

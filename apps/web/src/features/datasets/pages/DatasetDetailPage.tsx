@@ -103,7 +103,7 @@ export function DatasetDetailPage() {
           {!d.items.length && <div className="empty">Add a row, paste a CSV, or send rows here from any trace.</div>}
         </div>
       ) : (
-        <RunsTable runs={runs.data ?? []} onRun={() => setHowTo(true)} />
+        <RunsTable datasetId={id!} runs={runs.data ?? []} onRun={() => setHowTo(true)} />
       )}
 
       {importing && <ImportRowsModal datasetId={id!} onClose={() => setImporting(false)} onDone={() => (setImporting(false), ds.reload())} />}

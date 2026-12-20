@@ -2,7 +2,7 @@ import { Logo } from '@/components/icons';
 
 const PILLARS = [
   { title: 'Traces', text: 'Every model call, tool call and answer your app makes, as a conversation and a timeline.' },
-  { title: 'Evaluators', text: 'Simple checks that score every answer automatically. No extra model calls.' },
+  { title: 'Evaluators', text: 'Score every answer once: an AI judge’s yes/no decision, or a fixed check.' },
   { title: 'Datasets', text: 'Questions you care about with expected answers. Run them before you ship.' },
 ];
 

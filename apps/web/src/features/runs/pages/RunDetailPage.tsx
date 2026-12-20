@@ -12,14 +12,14 @@ export function RunDetailPage() {
   const [filter, setFilter] = useState<'all' | 'failed'>('all');
   if (!r) return null;
 
-  const rows = r.rows.filter((row: any) => filter === 'all' || !row.trace || row.trace.scores.some((s: any) => !s.passed));
+  const rows = r.rows.filter((row: any) => filter === 'all' || !row.trace || row.trace.scores.some((s: any) => s.status === 'done' && !s.passed));
 
   return (
     <Page
       crumb={<Link className="crumb" to={`/datasets/${r.datasetId}`}><Icon.back size={14} /> Dataset</Link>}
       title={r.name}
       subtitle={`${r.traces} of ${r.rows.length} items ran · ${new Date(r.createdAt).toLocaleString()}`}
-      actions={<button className="btn danger" onClick={async () => { await api(`/runs/${id}`, { method: 'DELETE' }); nav(`/datasets/${r.datasetId}`); }}><Icon.trash /> Delete run</button>}
+      actions={<><button className="btn" onClick={() => nav(`/datasets/${r.datasetId}/compare?b=${id}`)}>Compare with another run</button><button className="btn danger" onClick={async () => { await api(`/runs/${id}`, { method: 'DELETE' }); nav(`/datasets/${r.datasetId}`); }}><Icon.trash /> Delete run</button></>}
     >
       <div className="grid grid-4" style={{ marginBottom: 22 }}>
         <div className="card stat"><div className="stat-label">Checks passed</div><div className="stat-value">{pct(r.passed, r.checks)}</div><div className="stat-sub">{r.passed} of {r.checks}</div></div>
@@ -54,7 +54,7 @@ export function RunDetailPage() {
                 <td>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {row.trace?.scores.map((s: any) => (
-                      <span key={s.evaluatorId} className={`badge ${s.passed ? 'green' : 'red'}`} title={s.reason}>{s.passed ? '✓' : '✕'} {s.name}</span>
+                      <span key={s.evaluatorId} className={`badge ${s.status !== 'done' ? '' : s.passed ? 'green' : 'red'}`} title={s.reason}>{s.status === 'pending' ? '…' : s.status !== 'done' ? '·' : s.passed ? '✓' : '✕'} {s.name}</span>
                     ))}
                   </div>
                 </td>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ConnectSteps } from '@/components/ConnectSteps';
+import { JudgeCard } from '../components/JudgeCard';
 import { api, useData } from '@/lib/api-client';
 import { maskKey } from '@/lib/mask';
 import { ago } from '@/lib/format';
@@ -21,7 +22,7 @@ export function SettingsPage() {
   };
 
   return (
-    <Page title="Connect & keys" subtitle="Any app using the Vercel AI SDK 7 can send traces here. Each app gets its own key, so you can revoke one without touching the rest.">
+    <Page title="Settings" subtitle="Keys for your apps, the AI judge, and how to connect.">
       <div className="card" style={{ overflow: 'hidden' }}>
         <div className="row card-pad" style={{ paddingBottom: 12 }}>
           <div style={{ fontWeight: 650 }}>API keys</div>
@@ -48,6 +49,9 @@ export function SettingsPage() {
           </tbody>
         </table>
       </div>
+
+      <div className="section-title">Evaluators</div>
+      <JudgeCard />
 
       <div className="section-title">Connect an app</div>
       <div className="card card-pad"><ConnectSteps apiKey={first} /></div>

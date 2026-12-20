@@ -19,7 +19,7 @@ export function Sidebar() {
       {link('/traces', <Icon.traces />, 'Traces', data?.last24h?.traces ?? undefined)}
       {link('/datasets', <Icon.datasets />, 'Datasets', data?.counts?.datasets)}
       {link('/evaluators', <Icon.evaluators />, 'Evaluators', data?.counts?.evaluators)}
-      {link('/settings', <Icon.settings />, 'Connect & keys')}
+      {link('/settings', <Icon.settings />, 'Settings')}
       <div className="sidebar-foot"><span className="dot" /> Running locally</div>
     </aside>
   );

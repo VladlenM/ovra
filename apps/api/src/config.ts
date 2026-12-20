@@ -12,8 +12,11 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const PROVIDER_KEY = /^(sk-|sk_|AIza|gsk_|xai-|pplx-|r8_|hf_)/;
 
 /** Never print a secret back in full. */
-const shown = (name: string, value: string) =>
-  (name.endsWith('_KEY') || name.endsWith('_PASSWORD')) && value.length > 0 ? `${name.endsWith('_PASSWORD') ? '' : value.slice(0, 6)}… (${value.length} characters)` : value;
+const shown = (name: string, value: string) => {
+  if (!value || !/_KEY$|_PASSWORD$/.test(name)) return value;
+  const hidden = /SECRET|PASSWORD/.test(name); // show nothing of these; API keys show their first characters
+  return `${hidden ? '' : value.slice(0, 6)}… (${value.length} characters)`;
+};
 
 /** `KEY=` in .env means "not set", not "empty string". */
 const optional = <T extends z.ZodTypeAny>(schema: T) =>
@@ -39,6 +42,9 @@ const EnvSchema = z.object({
   ),
   OVRA_UI_USER: optional(z.string().regex(/^[^:\s]+$/, 'must be one word without ":"')).default('ovra'),
   OVRA_UI_PASSWORD: optional(z.string().min(8, 'must be at least 8 characters, or left empty to turn the password off')),
+  OVRA_SECRET_KEY: optional(
+    z.string().regex(/^([0-9a-fA-F]{64}|[A-Za-z0-9+/]{43}=)$/, 'must be 32 random bytes as 64 hex characters (openssl rand -hex 32), or left empty so Ovra keeps one in its data folder'),
+  ),
   OVRA_DB: optional(z.string().min(1)),
   OVRA_WEB: optional(z.string().min(1)),
 });
@@ -64,6 +70,8 @@ export const config = {
   webDir: resolve(env.OVRA_WEB ?? join(__dirname, '../../web/dist')),
   /** Optional: a fixed API key, so apps and containers can share it through the environment. */
   apiKey: env.OVRA_API_KEY ?? null,
+  /** Optional: the key that encrypts secrets stored in the database (e.g. the judge's OpenAI key). */
+  secretKey: env.OVRA_SECRET_KEY ?? null,
   /** Optional: a password for the web UI and its /api (for servers). Ingest (/v1) always uses API keys. */
   ui: env.OVRA_UI_PASSWORD ? { user: env.OVRA_UI_USER, password: env.OVRA_UI_PASSWORD } : null,
   dev: process.argv.includes('--dev'),

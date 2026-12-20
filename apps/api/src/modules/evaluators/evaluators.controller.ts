@@ -21,14 +21,31 @@ export class EvaluatorsController {
   }
 
   @Post('evaluators/preview')
-  preview(@Body() b: { type: string; config?: any; output: string; expected?: string }) {
-    return this.evaluators.preview(b.type, b.config, b.output, b.expected);
+  preview(@Body() b: { type: string; config?: any; output?: string; expected?: string; traceId?: string }) {
+    return this.evaluators.preview(b);
   }
 
   @Patch('evaluators/:id')
   update(@Param('id') id: string, @Body() body: EvaluatorInput) {
     this.evaluators.update(id, body);
     return { ok: true };
+  }
+
+  /** Score earlier answers this evaluator hasn't scored yet. */
+  @Post('evaluators/:id/score-past')
+  scorePast(@Param('id') id: string, @Body() b: { limit?: number }) {
+    return this.evaluators.scorePast(id, b?.limit);
+  }
+
+  /** Try again where the AI judge failed or waited for a key. */
+  @Post('evaluators/:id/retry')
+  retry(@Param('id') id: string) {
+    return this.evaluators.retryFailed(id);
+  }
+
+  @Post('judge/test')
+  testJudge() {
+    return this.evaluators.testJudge();
   }
 
   @Delete('evaluators/:id')

@@ -114,9 +114,10 @@ async function seed() {
       { input: 'What are your support hours?', expected: 'Monday to Friday, 9am to 6pm CET.' },
     ],
   });
-  await api('/evaluators', { name: 'No robotic phrases', type: 'not_contains', config: { text: 'As an AI' } });
-  await api('/evaluators', { name: 'Fast enough', type: 'latency', config: { ms: 1000 } });
-  await api('/evaluators', { name: 'Close to expected', type: 'similar', config: { threshold: 0.35 }, live: false });
+  // Each evaluator says what it evaluates: incoming traces (live) and/or runs of chosen datasets.
+  await api('/evaluators', { name: 'No robotic phrases', type: 'not_contains', config: { text: 'As an AI' }, live: true, datasets: [ds.id] });
+  await api('/evaluators', { name: 'Fast enough', type: 'latency', config: { ms: 1000 }, live: true, datasets: [ds.id] });
+  await api('/evaluators', { name: 'Close to expected', type: 'similar', config: { threshold: 0.35 }, live: false, datasets: [ds.id] });
   console.log('Seeded dataset “support-faq” and three evaluators.');
 }
 
